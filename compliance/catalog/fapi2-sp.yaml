@@ -13,7 +13,7 @@ requirements:
   quote: shall only offer TLS protected endpoints and shall establish connections to other servers using TLS;
   testable: false
   ui: false
-  notes: 'deployment: TLS is terminated by the operator''s proxy (or rustls with windsock serve --tls-cert); outbound fetches are https-only'
+  notes: 'deployment: TLS is terminated by the operator''s proxy (or rustls with hekatekey serve --tls-cert); outbound fetches are https-only'
 - id: fapi2-sp-5.2.1-b
   spec: FAPI 2.0 Security Profile
   section: 5.2.1
@@ -23,7 +23,7 @@ requirements:
   quote: shall set up TLS connections using TLS version 1.2 or later;
   testable: false
   ui: false
-  notes: 'deployment: TLS is terminated by the operator''s proxy (or rustls with windsock serve --tls-cert)'
+  notes: 'deployment: TLS is terminated by the operator''s proxy (or rustls with hekatekey serve --tls-cert)'
 - id: fapi2-sp-5.2.1-c
   spec: FAPI 2.0 Security Profile
   section: 5.2.1
@@ -33,7 +33,7 @@ requirements:
   quote: shall follow the recommendations for Secure Use of Transport Layer Security in [BCP195];
   testable: false
   ui: false
-  notes: 'deployment: TLS is terminated by the operator''s proxy (or rustls with windsock serve --tls-cert)'
+  notes: 'deployment: TLS is terminated by the operator''s proxy (or rustls with hekatekey serve --tls-cert)'
 - id: fapi2-sp-5.2.1-d
   spec: FAPI 2.0 Security Profile
   section: 5.2.1
@@ -63,7 +63,7 @@ requirements:
   quote: When using TLS 1.2, servers shall only permit the cipher suites recommended in [BCP195];
   testable: false
   ui: false
-  notes: 'deployment: TLS is terminated by the operator''s proxy (or rustls with windsock serve --tls-cert)'
+  notes: 'deployment: TLS is terminated by the operator''s proxy (or rustls with hekatekey serve --tls-cert)'
 - id: fapi2-sp-5.2.2.1-a
   spec: FAPI 2.0 Security Profile
   section: 5.2.2.1
@@ -93,7 +93,7 @@ requirements:
   quote: Servers shall use methods to ensure that connections cannot be downgraded using TLS stripping attacks.
   testable: false
   ui: false
-  notes: 'deployment: TLS is terminated by the operator''s proxy (or rustls with windsock serve --tls-cert)'
+  notes: 'deployment: TLS is terminated by the operator''s proxy (or rustls with hekatekey serve --tls-cert)'
 - id: fapi2-sp-5.2.3-b
   spec: FAPI 2.0 Security Profile
   section: 5.2.3
@@ -103,7 +103,7 @@ requirements:
   quote: When using TLS 1.2, servers shall only use cipher suites allowed in [BCP195].
   testable: false
   ui: false
-  notes: 'deployment: TLS is terminated by the operator''s proxy (or rustls with windsock serve --tls-cert)'
+  notes: 'deployment: TLS is terminated by the operator''s proxy (or rustls with hekatekey serve --tls-cert)'
 - id: fapi2-sp-5.2.3-c
   spec: FAPI 2.0 Security Profile
   section: 5.2.3

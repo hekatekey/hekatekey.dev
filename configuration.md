@@ -1,34 +1,34 @@
 # Configuration
 
-Windsock reads **no environment variables**. Everything it needs at runtime
-lives in the database, in the `windsock_settings` table, and is changed
+Hekatekey reads **no environment variables**. Everything it needs at runtime
+lives in the database, in the `hekatekey_settings` table, and is changed
 through the platform-operator API. The only inputs from outside the
 database are:
 
 | Input | How | Notes |
 |---|---|---|
-| Database connection | `--database-url <url>` or `database_url` in `windsock.toml` | `--config <path>` points at another file. The flag wins over the file. |
-| SMTP mailer | `[smtp]` in `windsock.toml` | Optional built-in SMTP mailer (STARTTLS, implicit TLS via `aws-lc-rs`, or plain local relay). |
-| Listen address | `windsock serve --bind <addr:port>` | Default `127.0.0.1:8080`. |
-| TLS | `windsock serve --tls-cert <pem> --tls-key <pem> [--tls-client-ca <pem>]` | Terminate TLS 1.3 (AWS-LC with post-quantum hybrid `X25519MLKEM768` key exchange) in windsock itself, requesting (never requiring) client certificates for mutual TLS; `--tls-client-ca` adds CAs for `tls_client_auth`. Without these flags windsock speaks HTTP to a TLS-terminating proxy. See [mtls.md](mtls.md). |
+| Database connection | `--database-url <url>` or `database_url` in `hekatekey.toml` | `--config <path>` points at another file. The flag wins over the file. |
+| SMTP mailer | `[smtp]` in `hekatekey.toml` | Optional built-in SMTP mailer (STARTTLS, implicit TLS via `aws-lc-rs`, or plain local relay). |
+| Listen address | `hekatekey serve --bind <addr:port>` | Default `127.0.0.1:8080`. |
+| TLS | `hekatekey serve --tls-cert <pem> --tls-key <pem> [--tls-client-ca <pem>]` | Terminate TLS 1.3 (AWS-LC with post-quantum hybrid `X25519MLKEM768` key exchange) in hekatekey itself, requesting (never requiring) client certificates for mutual TLS; `--tls-client-ca` adds CAs for `tls_client_auth`. Without these flags hekatekey speaks HTTP to a TLS-terminating proxy. See [mtls.md](mtls.md). |
 | Unseal passphrase | `--unseal-passphrase-file <path>`, or `POST /admin/unseal` | See [Sealing](#sealing). |
-| Initial data | `windsock init --seed <file>` or interactive prompts | Only at initialization. |
+| Initial data | `hekatekey init --seed <file>` or interactive prompts | Only at initialization. |
 | Logging | `--log-level`, `--log-format text\|json` | Defaults `info`, `text`. |
 
 ## The configuration file
 
-`windsock.toml` (in the working directory, or `--config <path>`) holds only
+`hekatekey.toml` (in the working directory, or `--config <path>`) holds only
 what cannot live in the database: how to reach PostgreSQL and the optional
 SMTP relay. Any other key is refused, and so is an unknown key inside a
 section.
 
 ```toml
-database_url = "postgres://windsock@db.internal/windsock?sslmode=verify-full"
+database_url = "postgres://hekatekey@db.internal/hekatekey?sslmode=verify-full"
 
 [smtp]                                 # optional; without it, mail logs to stdout
 host = "smtp.example.com"
 port = 587
-from = "Windsock <auth@example.com>"
+from = "Hekatekey <auth@example.com>"
 tls = "starttls"                       # "starttls" | "implicit" | "none"
 username = "smtp-user"
 password = "smtp-password"
@@ -53,12 +53,12 @@ The binary also clears libpq's `PG*` variables (`PGHOST`, `PGPASSWORD`, …) at 
   change made through one instance reaches the others within that interval.
 - A stored document that no longer parses is an error, never a silent
   fallback to defaults: requests needing settings answer 500 and
-  `windsock serve` refuses to start.
+  `hekatekey serve` refuses to start.
 
 ## API
 
 All routes need a signed-in **platform operator** (created by
-`windsock init`). Owners of organizations are not operators.
+`hekatekey init`). Owners of organizations are not operators.
 
 | Route | Purpose |
 |---|---|
@@ -80,8 +80,8 @@ normalized: trimmed, without a trailing slash.
 | Field | Type | Default | Scope | Meaning |
 |---|---|---|---|---|
 | `publicUrl` | URL or `null` | `null` | global | Absolute `http(s)` URL of the web application people use. Password-reset and invitation emails link here (`/reset-password?token=…`, `/invite/{token}`); links are never built from request headers. `null`: those emails are not sent (the invitation token is still returned to the inviter). |
-| `signup` | string | `"invite-only"` | global | `open` (anyone may create an account and organization), `first-account-only` (only while no account exists — after `windsock init` this means invitation only), `invite-only` (accounts are created only by accepting an invitation). An identity provider on the internet should not let strangers create organizations; opt into `open` deliberately. |
-| `mailer` | string | `"log"` | global | `log` writes each email to the log (recipient redacted at `info`, full body only at `debug`); `none` drops them. Production deployments supply their own delivery provider through the library (`WindsockState::with_mailer`); an SMTP mailer is not built yet. |
+| `signup` | string | `"invite-only"` | global | `open` (anyone may create an account and organization), `first-account-only` (only while no account exists — after `hekatekey init` this means invitation only), `invite-only` (accounts are created only by accepting an invitation). An identity provider on the internet should not let strangers create organizations; opt into `open` deliberately. |
+| `mailer` | string | `"log"` | global | `log` writes each email to the log (recipient redacted at `info`, full body only at `debug`); `none` drops them. Production deployments supply their own delivery provider through the library (`HekatekeyState::with_mailer`); an SMTP mailer is not built yet. |
 | `secureCookies` | bool | `false` | global | Add `Secure` to the session cookie. Turn on whenever the server is reached over HTTPS. |
 | `sessionTtlHours` | integer 1–8760 | `168` | global, **organization** | Lifetime of a sign-in session in that organization. |
 
@@ -105,7 +105,7 @@ decide for all of them.
 | Field | Type | Default | Scope | Meaning |
 |---|---|---|---|---|
 | `mfa.challengeTtlSeconds` | integer 30–1800 | `300` | global, **organization** (`mfaChallengeTtlSeconds`) | How long a sign-in waits for its second factor. |
-| `mfa.totpIssuer` | string, 1–64 chars, no `:` | `"Windsock"` | global | The name authenticator apps show above the account. |
+| `mfa.totpIssuer` | string, 1–64 chars, no `:` | `"Hekatekey"` | global | The name authenticator apps show above the account. |
 
 ### Tokens and signing keys
 
@@ -116,7 +116,8 @@ decide for all of them.
 | `tokens.accessTokenTtlSeconds` | integer 60–3600 | `600` | global, **organization** (`accessTokenTtlSeconds`) | Access-token lifetime. An organization may shorten it, never lengthen it: a longer override is capped at the global value, because signing keys are retired on the global lifetime's schedule. |
 | `tokens.refreshIdleTimeoutSeconds` | integer 300–31536000 | `1209600` (14 days) | global | A refresh token unused this long expires. |
 | `tokens.refreshAbsoluteLifetimeSeconds` | integer ≥ idle timeout, ≤ 31536000 | `2592000` (30 days) | global | Hard limit of a refresh-token family; never past the session it came from. |
-| `tokens.signingAlgorithm` | string | `"ES256"` | global | `ES256`, `RS256` or `PS256`: the algorithm access tokens are signed with. A key for each always exists and are published in the JWKS; ID tokens and signed UserInfo use each client's registered `id_token_signed_response_alg` / `userinfo_signed_response_alg` (default `RS256`, as OpenID Connect requires). |
+| `tokens.signingAlgorithm` | string | `"ML-DSA-65"` | global | `ML-DSA-65`, `ML-DSA-87`, `ES256`, `RS256` or `PS256`: the algorithm access tokens are signed with. A key for each always exists and is published in the JWKS. |
+| `tokens.responseSigningAlgorithm` | string | `"ML-DSA-65"` | global | Same values: the algorithm of ID tokens, JARM responses, back-channel logout tokens and JWT introspection responses for a client that registered none, and what a newly registered client gets as `id_token_signed_response_alg`. A client whose library cannot verify ML-DSA registers `ES256`, `PS256` or `RS256` (OpenID Connect Registration and RFC 9701 name RS256 as the default; Hekatekey deliberately does not). FAPI 2.0 clients always get PS256 or ES256. |
 | `tokens.keyRetireGraceSeconds` | integer 0–86400 | `90` | global | How much longer than the access-token lifetime a rotated-out key stays in the JWKS. A safe floor (lifetime + key cache + clock leeway) always applies. |
 | `tokens.clockLeewaySeconds` | integer 0–300 | `30` | global | Clock-skew tolerance on `exp`/`nbf`/`iat`. |
 | `tokens.keyAdminOrg` | UUID or `null` | `null` | global | Owners of this organization may list and rotate signing keys, besides platform operators. |
@@ -129,7 +130,7 @@ decide for all of them.
 | `dpop.signingAlgValues` | list | every asymmetric algorithm: `RS256`, `RS384`, `RS512`, `PS256`, `PS384`, `PS512`, `ES256`, `ES384`, `EdDSA` | global | Algorithms accepted on DPoP proofs (RFC 9449); advertised as `dpop_signing_alg_values_supported`. Asymmetric only — `none` and HMAC are not accepted values. (Client assertions, including agents', follow the client's registration; see the OAuth client settings.) |
 | `dpop.requireNonce` | bool | `false` | global | Require a server-provided nonce in every DPoP proof at the token endpoint. A proof without one (or with a stale one) is answered `400 use_dpop_nonce` with the nonce to use in `DPoP-Nonce`; every token-endpoint response carries a fresh one while this is on. Nonces are derived from the root key, so every unsealed instance accepts every other's. |
 | `dpop.nonceRotationSeconds` | integer 10–3600 | `120` | global | How often the nonce changes; a nonce is accepted for one to two periods. |
-| `dpop.proofMaxAgeSeconds` | integer 5–300 | `60` | global | How old a proof's `iat` may be. A proof is also single-use: its `jti` is remembered (in `windsock_seen_jtis`) for that long. |
+| `dpop.proofMaxAgeSeconds` | integer 5–300 | `60` | global | How old a proof's `iat` may be. A proof is also single-use: its `jti` is remembered (in `hekatekey_seen_jtis`) for that long. |
 
 A request to `POST /oauth/token` or `POST /auth/token` with a valid `DPoP`
 proof gets a DPoP-bound access token (`token_type: DPoP`, `cnf.jkt`); a
@@ -143,12 +144,12 @@ metadata); an API key with
 ### Mutual TLS (RFC 8705)
 
 See [mtls.md](mtls.md) for the deployments (behind a proxy, or with
-`windsock serve --tls-cert`) and client registration.
+`hekatekey serve --tls-cert`) and client registration.
 
 | Field | Type | Default | Scope | Meaning |
 |---|---|---|---|---|
 | `mtls.enabled` | bool | `false` | global | Offer `tls_client_auth` and `self_signed_tls_client_auth` (registration and metadata) and certificate-bound access tokens, and read client certificates at all. |
-| `mtls.clientCertificateHeader` | header name or `null` | `null` | global | The header the deployment's TLS-terminating proxy forwards the client certificate in (`X-Client-Cert`, `Client-Cert`, `x-forwarded-client-cert`, …). Read only from a peer in `trustedProxies` — from anyone else it is ignored — and from such a peer only it counts. `null`: certificates come only from TLS windsock terminates itself. |
+| `mtls.clientCertificateHeader` | header name or `null` | `null` | global | The header the deployment's TLS-terminating proxy forwards the client certificate in (`X-Client-Cert`, `Client-Cert`, `x-forwarded-client-cert`, …). Read only from a peer in `trustedProxies` — from anyone else it is ignored — and from such a peer only it counts. `null`: certificates come only from TLS hekatekey terminates itself. |
 | `mtls.clientCertificateHeaderFormat` | string | `"pem"` | global | `pem` (PEM, URL-encoded or not, or bare base64 DER), `rfc9440` (`:base64:`) or `xfcc` (Envoy). |
 | `mtls.trustedCaCertificates` | list of PEM strings | `[]` | global | Certificate authorities `tls_client_auth` certificates must chain to (together with `--tls-client-ca`). An issuing intermediate may be listed on its own. At most 100 entries; each must parse. |
 | `mtls.bindSessionTokens` | bool | `false` | global | Bind the tokens `POST /auth/token` issues to the TLS client certificate the request presents, when it presents one: the access token carries `cnf.x5t#S256` and every refresh must present the same certificate (RFC 8705 §4). |
@@ -189,7 +190,7 @@ agent asking a person to approve a payment with the three together.
 | `ciba.defaultExpirySeconds` | integer 30–3600 | `300` | global | Lifetime of a request without `requested_expiry`. |
 | `ciba.maxExpirySeconds` | integer ≥ default, ≤ 86400 | `1800` | global | The longest `requested_expiry` honored; longer ones are shortened (the response's `expires_in` says by how much). |
 | `ciba.intervalSeconds` | integer 1–60 | `5` | global | `interval` for poll and ping clients. |
-| `ciba.notifyByEmail` | bool | `true` | global | Email the user a link to the approval page (through the mailer, like password resets). A host plugs in other notifiers — a push to its own app — with `WindsockState::with_approval_notifier`; the inbox API works either way. |
+| `ciba.notifyByEmail` | bool | `true` | global | Email the user a link to the approval page (through the mailer, like password resets). A host plugs in other notifiers — a push to its own app — with `HekatekeyState::with_approval_notifier`; the inbox API works either way. |
 | `ciba.notification.timeoutMs` | integer 100–30000 | `5000` | global | Timeout of a ping or push callback to a client. Callbacks go only to the `https` endpoint the client registered, with its certificate verified, never follow redirects and never reach a private or special-use address unless its host is allowed below. |
 | `ciba.notification.allowedPrivateHosts` | list of host names | `[]` | global | Notification endpoint hosts (exact, lower case) allowed to resolve to private, loopback or other special-use addresses — clients inside the deployment's own network. Empty: none. |
 | `ciba.notification.trustedCertificates` | list of PEM certificates | `[]` | global | Certificate authorities notification endpoints may chain to besides the public Web PKI. |
@@ -280,7 +281,7 @@ a session ended through any instance is noticed within two seconds.
 | `roleScopes` | map role → list of scope names | `{}` | global | Scopes a signed-in member holds by role (`owner`, `admin`, `member`, `viewer`); every name must be in `scopeCatalog`. A role without an entry holds none. Changing it applies to every session and live access token on its next request. |
 
 A scope name is 1–64 characters of `a-z`, `0-9`, `:`, `.`, `_`, `-`.
-Windsock attaches no meaning to scopes: it validates them, checks them
+Hekatekey attaches no meaning to scopes: it validates them, checks them
 against the catalog when a key is minted, and carries them into tokens.
 What a scope allows is up to the resource server that receives the token.
 
@@ -396,10 +397,10 @@ and OAuth clients can be granted them.
 ## Sealing
 
 The key that encrypts every signing key is derived from a 32-byte **root
-key** generated at `windsock init`. The root key is stored only wrapped
+key** generated at `hekatekey init`. The root key is stored only wrapped
 under a key derived from the operator's **unseal passphrase** (Argon2id,
 64 MiB, 3 passes, random salt); the salt, the wrapped key and a verifier
-are in `windsock_seal`, the passphrase is nowhere.
+are in `hekatekey_seal`, the passphrase is nowhere.
 
 A server starts **sealed**: sign-in, sessions, API keys, the metadata
 document, the JWKS, introspection and revocation work, but minting tokens
@@ -412,7 +413,7 @@ per-address sign-in rate limit.
 The passphrase cannot be recovered. Losing it means issuing no more tokens
 from the existing signing keys; re-initializing is the only way back.
 
-The seal goes through a `KeyProvider` trait (`windsock_identity::seal`).
+The seal goes through a `KeyProvider` trait (`hekatekey_identity::seal`).
 Both the Argon2id passphrase provider (`PassphraseKeyProvider`) and the
 post-quantum hybrid ML-KEM-768 + Argon2id provider
 (`HybridMlKem768KeyProvider`, FIPS 203) are built in; a cloud KMS provider

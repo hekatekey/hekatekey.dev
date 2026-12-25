@@ -1,4 +1,4 @@
-# Which specifications windsock claims to implement, checked by
+# Which specifications hekatekey claims to implement, checked by
 # scripts/rfc_coverage.py against docs/compliance/catalog/.
 #
 # A spec is added here only when its implementation lands. From then on every
@@ -238,12 +238,12 @@ waivers:
   oidc-core-16.17-c: "Deployment: cipher suites of inbound TLS are the proxy's; outbound rustls offers only AEAD suites."
   rfc8414-6.1-a: "Deployment: TLS (1.2+) is terminated by the operator's proxy."
 
-  # RFC 6750 (the resource-server side is windsock-resource and this
+  # RFC 6750 (the resource-server side is hekatekey-resource and this
   # server's own API; both read only the Authorization header)
   rfc6750-2.2-b: >-
     Conditional on supporting the form-encoded body method, which neither
-    windsock-resource nor this server's API does: only the Authorization
-    header is read (windsock-resource credentials.rs), so a body
+    hekatekey-resource nor this server's API does: only the Authorization
+    header is read (hekatekey-resource credentials.rs), so a body
     access_token is never accepted, on GET or otherwise.
   rfc6750-2.2-c: >-
     Conditional on supporting the form-encoded body method (see
@@ -255,8 +255,8 @@ waivers:
     and not encrypted; JWE access tokens are not offered.
   # RFC 7662
   rfc7662-4-j: >-
-    TLS is terminated by the deployment's reverse proxy (windsock speaks HTTP
-    to it) or, with `windsock serve --tls-cert`, by rustls, which offers only
+    TLS is terminated by the deployment's reverse proxy (hekatekey speaks HTTP
+    to it) or, with `hekatekey serve --tls-cert`, by rustls, which offers only
     TLS 1.2 and 1.3; either way the protocol version on the introspection
     endpoint is a property of the deployment, probed by the conformance
     harness.
@@ -293,7 +293,7 @@ waivers:
     and FAPI clients held to PS256, ES256 and EdDSA (fapi_e2e).
   # RFC 9728
   rfc9728-2-d: >-
-    Conditional on the resource publishing a jwks_uri. windsock-resource
+    Conditional on the resource publishing a jwks_uri. hekatekey-resource
     publishes none (a resource server signs nothing), so there is no key set
     whose keys could lack `use`.
   rfc9728-2.2-b: >-
@@ -301,13 +301,13 @@ waivers:
     produced.
   rfc9728-7.1-a: >-
     TLS for the metadata endpoint is the resource deployment's own;
-    windsock-resource refuses non-https resource identifiers except on a
+    hekatekey-resource refuses non-https resource identifiers except on a
     loopback host for development (metadata::is_valid_resource).
   # RFC 9700 — refresh tokens
   rfc9700-4.14.2-d: >-
-    Conditional on refresh tokens that encode their grant. Windsock refresh
+    Conditional on refresh tokens that encode their grant. Hekatekey refresh
     tokens are opaque 256-bit random values stored only as SHA-256 hashes
-    (windsock_identity::refresh); the grant lives server-side, and a modified
+    (hekatekey_identity::refresh); the grant lives server-side, and a modified
     value is simply unknown (invalid_grant).
   # RFC 7643 / RFC 7644 (SCIM). The service provider serves User (with the
   # enterprise extension) and Group; see docs/scim.md.
@@ -357,14 +357,14 @@ waivers:
   # OpenID CAEP 1.0: event types this server does not produce. They are not
   # in events_supported, so no stream ever delivers them.
   caep-3.5.1-a: >-
-    device-compliance-change is not produced: windsock keeps no device
+    device-compliance-change is not produced: hekatekey keeps no device
     inventory or compliance state, and does not advertise the event type.
   caep-3.5.1-b: >-
     device-compliance-change is not produced (see caep-3.5.1-a).
   caep-3.5.1-c: >-
     device-compliance-change is not produced (see caep-3.5.1-a).
   caep-3.8.1-b: >-
-    risk-level-change is not produced: windsock computes no risk score, and
+    risk-level-change is not produced: hekatekey computes no risk score, and
     does not advertise the event type.
   caep-3.8.1-c: >-
     risk-level-change is not produced (see caep-3.8.1-b).

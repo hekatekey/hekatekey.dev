@@ -7,7 +7,7 @@ wherever they are. The agent then gets a token for that one thing: bound
 to its key, naming it as the actor, carrying the approved payment and
 nothing more.
 
-Windsock builds this from three standards:
+Hekatekey builds this from three standards:
 
 - **CIBA** (OpenID Connect Client-Initiated Backchannel Authentication
   Core 1.0): the agent asks through the back channel; the person approves
@@ -30,7 +30,7 @@ globally or per organization. A payment, with a schema and how to show it:
   "ciba": { "enabled": true },
   "authorizationDetails": {
     "types": [{
-      "type": "https://windsock.dev/rar/payment-initiation",
+      "type": "https://hekatekey.dev/rar/payment-initiation",
       "name": "Payment",
       "description": "A single payment an agent may make on your behalf",
       "schema": {
@@ -109,7 +109,7 @@ client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer
 &login_hint=ada@acme.example
 &binding_message=PAY-4821
 &resource=https://payments.acme.example
-&authorization_details=[{"type":"https://windsock.dev/rar/payment-initiation",
+&authorization_details=[{"type":"https://hekatekey.dev/rar/payment-initiation",
     "actions":["initiate"],
     "instructedAmount":{"currency":"BRL","amount":"500.00"},
     "creditorName":"Supplier Y",
@@ -120,7 +120,7 @@ client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer
 { "auth_req_id": "4pZ...", "expires_in": 300, "interval": 5 }
 ```
 
-Windsock checks, before anything reaches the person: the agent is live
+Hekatekey checks, before anything reaches the person: the agent is live
 (not disabled or expired, its sponsor still a member), may act for Ada,
 asks for scopes and resources within its ceiling (an agent limited to
 resources must name one), and the payment matches
@@ -142,7 +142,7 @@ client, `exp`, `iat`, `nbf`, `jti`).
   link names the request, not a credential: the page still requires
   signing in as Ada.
 - **Your own app**: plug an `ApprovalNotifier` into the server
-  (`WindsockState::with_approval_notifier`) — a push notification, a
+  (`HekatekeyState::with_approval_notifier`) — a push notification, a
   chat message — and/or have your first-party app read the inbox:
 
   ```http
@@ -152,7 +152,7 @@ client, `exp`, `iat`, `nbf`, `jti`).
   [{
     "id": "0b7c…", "clientName": "Payments bot", "agentName": "Payments bot",
     "bindingMessage": "PAY-4821", "scopes": ["openid", "payments:initiate"],
-    "authorizationDetails": [ { "type": "https://windsock.dev/rar/payment-initiation", "…": "…" } ],
+    "authorizationDetails": [ { "type": "https://hekatekey.dev/rar/payment-initiation", "…": "…" } ],
     "described": [ { "name": "Payment", "title": "Pay BRL 500.00 to Supplier Y",
                      "fields": [ { "label": "Account", "value": "BR15…" } ] } ],
     "stepUpRequired": false,
@@ -165,7 +165,7 @@ client, `exp`, `iat`, `nbf`, `jti`).
   Only Ada's own session can decide — a token issued to an application
   (the agent's delegated token included) is refused, so an agent can
   never approve its own request. When the request asks for a stronger
-  sign-in (`acr_values=urn:windsock:acr:2fa`) than the session has,
+  sign-in (`acr_values=urn:hekatekey:acr:2fa`) than the session has,
   `stepUpRequired` is true and approval happens on the page.
 
 ## 5. The approval page
@@ -208,7 +208,7 @@ faster than `interval`); declined: `access_denied`; too late:
   "id_token": "eyJ...",
   "scope": "openid payments:initiate",
   "authorization_details": [{
-    "type": "https://windsock.dev/rar/payment-initiation",
+    "type": "https://hekatekey.dev/rar/payment-initiation",
     "actions": ["initiate"],
     "instructedAmount": { "currency": "BRL", "amount": "500.00" },
     "creditorName": "Supplier Y",
@@ -237,7 +237,7 @@ long as the access-token lifetime. A token request may narrow the details
 
 ## 7. What the payment API checks
 
-With [`windsock-resource`](../crates/windsock-resource/README.md) (or by
+With [`hekatekey-resource`](../crates/hekatekey-resource/README.md) (or by
 hand against the JWKS or introspection, which returns
 `authorization_details` too):
 

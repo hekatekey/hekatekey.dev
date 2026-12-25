@@ -1,6 +1,6 @@
 # Customizing the hosted pages
 
-The pages Windsock shows during sign-in (login, second factor,
+The pages Hekatekey shows during sign-in (login, second factor,
 organization picker, consent, error) can be changed per deployment and per
 organization, without rebuilding, in four layers. Use the lightest one that
 does the job:
@@ -49,7 +49,7 @@ global document and in an organization's overrides; see
 
 | Field | Meaning |
 |---|---|
-| `displayName` | Product name in titles and headers, 1–80 characters. Default: the organization's name, or "Windsock". |
+| `displayName` | Product name in titles and headers, 1–80 characters. Default: the organization's name, or "Hekatekey". |
 | `logoAssetId`, `logoDarkAssetId` | Uploaded images; the dark one is used under `prefers-color-scheme: dark`. |
 | `faviconAssetId` | Uploaded image. |
 | `backgroundAssetId` | Shown by the `split` and `full-bleed` layouts. |
@@ -113,7 +113,7 @@ entry), `approve.html` (a CIBA approval) and `result.html` (the outcome of
 either). The `form_post` response page and the front-channel logout page
 (the only pages with a script; the latter frames the RPs' logout pages)
 are not overridable. Start from the built-in templates in
-`crates/windsock-server/templates/`.
+`crates/hekatekey-server/templates/`.
 
 ### Context
 

@@ -1,8 +1,8 @@
 # OpenID conformance: FAPI-CIBA OP (poll and ping)
 
 Suite `5.3.1` (revision `4bfcdf8`), run locally with
-`conformance/docker-compose.yml` against `windsock serve` behind
-`https://windsock-ciba.test` (`conformance/ciba-setup.sh`, with
+`conformance/docker-compose.yml` against `hekatekey serve` behind
+`https://hekatekey-ciba.test` (`conformance/ciba-setup.sh`, with
 `CIBA_MODE=ping` for the ping plan, then `conformance/run.sh`), on
 `feat/device-ciba`. Date: 2026-09-26.
 
@@ -12,7 +12,7 @@ mutual TLS (the TLS front forwards the client certificate), ES256 ID
 tokens, profile `plain_fapi`. The suite's `automated_ciba_approval_url`
 is `conformance/ciba-approver.py`, which approves or declines as the
 conformance user through the inbox API (`/auth/approvals`) — no
-windsock-side test hook.
+hekatekey-side test hook.
 
 | Plan | Modules | PASSED | WARNING | REVIEW | SKIPPED | FAILED |
 |---|---|---|---|---|---|---|
@@ -28,7 +28,7 @@ redirect that must not be followed).
 - **SKIPPED** `fapi-ciba-id1-ensure-request-object-signature-algorithm-is-RS256-fails`
   and `fapi-ciba-id1-ensure-client-assertion-signature-algorithm-in-token-endpoint-request-is-RS256-fails`
   (both plans): the clients' keys are EC (ES256), so the suite cannot sign
-  with RS256 to try. Windsock refuses an algorithm other than the one a
+  with RS256 to try. Hekatekey refuses an algorithm other than the one a
   client registered (`backchannel_authentication_request_signing_alg`,
   `token_endpoint_auth_signing_alg`), which the "signature algorithm is
   bad" and "none" modules show.
@@ -51,11 +51,11 @@ Deployment settings the plan checks, set by `ciba-setup.sh` and the front:
 - TLS: FAPI 1 allows four TLS 1.2 cipher suites, all RSA; the front's
   certificate is ECDSA, so it speaks TLS 1.3 only
   (`configs/Caddyfile.ciba`). TLS is the deployment's proxy's, not
-  windsock's.
+  hekatekey's.
 - Ping notifications reach the suite through `ssf-push-relay`
   (`https://localhost:9443`); `ciba.notification.allowedPrivateHosts` and
   `ciba.notification.trustedCertificates` admit that host and its CA. By
-  default windsock calls only public `https` endpoints with Web PKI
+  default hekatekey calls only public `https` endpoints with Web PKI
   certificates.
-- `acr_value` `urn:windsock:acr:1fa` for the second client, which the suite
+- `acr_value` `urn:hekatekey:acr:1fa` for the second client, which the suite
   sends as `acr_values`.

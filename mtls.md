@@ -1,6 +1,6 @@
 # Mutual TLS (RFC 8705)
 
-Windsock implements [RFC 8705](https://www.rfc-editor.org/rfc/rfc8705):
+Hekatekey implements [RFC 8705](https://www.rfc-editor.org/rfc/rfc8705):
 
 - **Client authentication with a TLS client certificate**, two ways:
   - `tls_client_auth` — the certificate is issued by a certificate
@@ -12,7 +12,7 @@ Windsock implements [RFC 8705](https://www.rfc-editor.org/rfc/rfc8705):
 - **Certificate-bound access tokens**: a client registered with
   `tls_client_certificate_bound_access_tokens: true` gets access tokens
   carrying `cnf.x5t#S256` (the SHA-256 of its certificate), which this
-  server's API and resource servers using `windsock-resource` accept only
+  server's API and resource servers using `hekatekey-resource` accept only
   from a request presenting that same certificate.
 - **Bound refresh tokens** for the public first-party session client
   (§4), when the `mtls.bindSessionTokens` setting is on.
@@ -26,25 +26,25 @@ Everything is off until the `mtls.enabled` setting is on.
 
 A TLS client certificate is only worth something because the TLS handshake
 proved the client holds its private key (the CertificateVerify message).
-Whoever terminates TLS does that check; windsock supports both deployments.
+Whoever terminates TLS does that check; hekatekey supports both deployments.
 
 ### Behind a TLS-terminating proxy (the usual deployment)
 
 The proxy requests client certificates, verifies the handshake, and
-forwards the certificate to windsock in a request header. Windsock believes
+forwards the certificate to hekatekey in a request header. Hekatekey believes
 that header **only when the request's TCP peer is in `trustedProxies`**;
 from anyone else it is ignored, whatever it contains. A request from the
 proxy without the header has no certificate — the proxy's own certificate
-(if it connects to windsock over mTLS) never counts as the client's.
+(if it connects to hekatekey over mTLS) never counts as the client's.
 
 The proxy **must**:
 
 - request client certificates without requiring them (browsers and most
   callers send none), and accept self-signed ones if any client uses
-  `self_signed_tls_client_auth` — windsock validates chains itself;
+  `self_signed_tls_client_auth` — hekatekey validates chains itself;
 - remove the header from every incoming request, and set it only from the
   handshake it terminated;
-- be the only way to reach windsock (otherwise list nothing in
+- be the only way to reach hekatekey (otherwise list nothing in
   `trustedProxies`).
 
 Settings:
@@ -76,17 +76,17 @@ server {
     listen 443 ssl;
     ssl_certificate         /etc/nginx/id.example.com.pem;
     ssl_certificate_key     /etc/nginx/id.example.com.key;
-    ssl_verify_client       optional_no_ca;   # windsock validates chains
+    ssl_verify_client       optional_no_ca;   # hekatekey validates chains
     location / {
         proxy_set_header X-Client-Cert $ssl_client_escaped_cert;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_pass http://windsock:8080;
+        proxy_pass http://hekatekey:8080;
     }
 }
 ```
 
 `proxy_set_header` replaces whatever the client sent; with no certificate
-nginx sends an empty value, which windsock reads as "none".
+nginx sends an empty value, which hekatekey reads as "none".
 
 Envoy:
 
@@ -101,13 +101,13 @@ with `"clientCertificateHeader": "x-forwarded-client-cert"` and
 `require_client_certificate: false` with a validation context that accepts
 untrusted certificates (`trust_chain_verification: ACCEPT_UNTRUSTED`).
 
-### Windsock terminating TLS itself
+### Hekatekey terminating TLS itself
 
 ```sh
-windsock serve --bind 0.0.0.0:443 \
-    --tls-cert /etc/windsock/server.pem \
-    --tls-key /etc/windsock/server.key \
-    --tls-client-ca /etc/windsock/client-cas.pem
+hekatekey serve --bind 0.0.0.0:443 \
+    --tls-cert /etc/hekatekey/server.pem \
+    --tls-key /etc/hekatekey/server.key \
+    --tls-client-ca /etc/hekatekey/client-cas.pem
 ```
 
 Every handshake asks for a client certificate, optionally. rustls checks the
@@ -120,7 +120,7 @@ also sent to clients as `certificate_authorities` hints. The files are read
 at start; restart to change them. `mtls.enabled` must still be on.
 
 A forwarded header can still be configured for requests from trusted
-proxies (a proxy that re-encrypts to windsock); from every other peer the
+proxies (a proxy that re-encrypts to hekatekey); from every other peer the
 certificate of the connection is used.
 
 ## The mTLS host (`mtlsBaseUrl`)
@@ -144,9 +144,9 @@ The metadata document then carries
 ```
 
 (and `userinfo_endpoint` and `pushed_authorization_request_endpoint`,
-which exist now). Point the mTLS host at the same windsock instances with the same
+which exist now). Point the mTLS host at the same hekatekey instances with the same
 paths — the proxy (or a second listener) for that host requests client
-certificates, the issuer's host does not. Windsock accepts DPoP proofs whose
+certificates, the issuer's host does not. Hekatekey accepts DPoP proofs whose
 `htu` names either URL, and client assertions whose `aud` is either token
 endpoint or either pushed authorization request endpoint (a client under a
 FAPI profile: the issuer only). Tokens are issued with the issuer's `iss`
@@ -205,8 +205,8 @@ certificate.
 
 ## Resource servers
 
-`windsock-resource` verifies the binding with a `CertificateSource`; see
-[its README](../crates/windsock-resource/README.md#mutual-tls-rfc-8705).
+`hekatekey-resource` verifies the binding with a `CertificateSource`; see
+[its README](../crates/hekatekey-resource/README.md#mutual-tls-rfc-8705).
 A resource server that reads no certificate refuses certificate-bound
 tokens. Introspection returns `cnf` with `x5t#S256` for bound tokens (and
 bound refresh tokens).

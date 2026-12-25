@@ -1,8 +1,8 @@
 # OpenID conformance: OpenID Provider logout and session management
 
 Suite `5.3.1` (revision `4bfcdf8`), run locally with
-`conformance/docker-compose.yml` against `windsock serve` behind
-`https://windsock.test` (`conformance/oidc-setup.sh`, then
+`conformance/docker-compose.yml` against `hekatekey serve` behind
+`https://hekatekey.test` (`conformance/oidc-setup.sh`, then
 `conformance/oidc-logout-run.sh`), on `feat/logout` at `22b110d`.
 Date: 2026-09-26.
 
@@ -44,7 +44,7 @@ identical to [oidc-op.md](oidc-op.md).
   every one would have failed on a call to `post_logout_redirect`) and ask
   for a screenshot of the page the user saw — the signed-out page, which
   says why the user was not sent back when the request could not be
-  verified. `conformance/review-uploader.py` captured the same windsock
+  verified. `conformance/review-uploader.py` captured the same hekatekey
   page (the module's end-session request from a browser without a
   session) and uploaded it so the unattended run could finish. A
   certification submission needs a person to review them.
@@ -56,7 +56,7 @@ identical to [oidc-op.md](oidc-op.md).
 - The suite's browser confirms the sign-out question (`button#logout-confirm`)
   and waits for the post-logout redirect; for the session management
   module it also waits on the suite's `session_verify` pages while its RP
-  iframe asks windsock's `check_session_iframe` (`unchanged` before, `changed`
+  iframe asks hekatekey's `check_session_iframe` (`unchanged` before, `changed`
   after the sign-out) — `configs/oidcc-static.json`'s `browser` section.
 - The back-channel logout endpoint the suite serves is behind its nginx,
   whose certificate names no host, so a client that verifies TLS cannot
@@ -69,6 +69,6 @@ identical to [oidc-op.md](oidc-op.md).
   The suite saw the Logout Token over TLS 1.3 and validated its signature,
   `iss`, `aud`, `iat`, `jti`, `events`, `sub` and `sid` (matching the ID
   token's) and the absence of `nonce`.
-- These runs used the alias `windsock-logout` (`OIDC_ALIAS`) and the
-  database `windsock_logout_conformance` (`OIDC_DATABASE`), so they could
+- These runs used the alias `hekatekey-logout` (`OIDC_ALIAS`) and the
+  database `hekatekey_logout_conformance` (`OIDC_DATABASE`), so they could
   share the suite with other runs.

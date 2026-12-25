@@ -1,9 +1,9 @@
 # Shared Signals (SSF, CAEP, RISC)
 
-Windsock is an **OpenID Shared Signals Framework 1.0 transmitter**. When
+Hekatekey is an **OpenID Shared Signals Framework 1.0 transmitter**. When
 something happens to an account, a session or a credential — someone signs
 out, a password changes, an administrator suspends a member, a platform
-operator disables an account — Windsock tells the applications that asked,
+operator disables an account — Hekatekey tells the applications that asked,
 as signed **Security Event Tokens** (SETs, RFC 8417) carrying **CAEP 1.0**
 and **RISC 1.0** events, delivered by **push** (RFC 8935) or **poll**
 (RFC 8936).
@@ -47,7 +47,7 @@ The ones that matter most:
 | `ssf.push.allowedPrivateHosts` | `[]` | A receiver on your own network (the push client refuses private and loopback addresses otherwise). |
 | `ssf.push.trustedCertificates` | `[]` | A receiver whose TLS certificate is issued by a private CA. |
 
-The delivery worker runs inside every `windsock serve` process; several
+The delivery worker runs inside every `hekatekey serve` process; several
 instances share the work safely. SETs are signed with the transmitter's own
 RS256 key, generated on first use and kept sealed like the token signing
 keys — so, like token issuance, **delivery waits while a process is
@@ -72,7 +72,7 @@ subjects, verification — and everything `ssf.read` allows) or `ssf.read`
 A stream belongs to the credential that created it. Another receiver —
 even of the same organization — gets 404 for it.
 
-Agents (`windsock_identity::agent`) and signed-in people are not
+Agents (`hekatekey_identity::agent`) and signed-in people are not
 receivers: their credentials get 403 at the Stream Management API.
 Subscribing to an organization's security events is an integration's
 decision, made by an owner or admin who creates the receiver's client; an
@@ -134,7 +134,7 @@ TOKEN=$(curl -s https://id.example.com/oauth/token \
 
 ### 2. Create a stream
 
-Push — Windsock POSTs every SET to your endpoint, with your
+Push — Hekatekey POSTs every SET to your endpoint, with your
 `authorization_header` as the `Authorization` header:
 
 ```sh
@@ -162,7 +162,7 @@ answer's `delivery.endpoint_url` is your stream's own poll endpoint:
   "stream_id": "3f1c…",
   "iss": "https://id.example.com",
   "aud": "<your client id>",
-  "events_supported": ["…every event type Windsock sends…"],
+  "events_supported": ["…every event type Hekatekey sends…"],
   "events_requested": ["…what you asked for…"],
   "events_delivered": ["…the intersection: what this stream carries…"],
   "delivery": {
@@ -173,7 +173,7 @@ answer's `delivery.endpoint_url` is your stream's own poll endpoint:
 }
 ```
 
-Event types Windsock does not send are accepted in `events_requested` and
+Event types Hekatekey does not send are accepted in `events_requested` and
 simply never delivered. `aud` is your client id; it never changes. The
 `authorization_header` is stored sealed and never returned.
 
@@ -234,14 +234,14 @@ for maps like this:
   API key) in the organization whose accounts the receiver should hear
   about. A receiver that only takes a static bearer token can use an API
   key with those scopes.
-- **Subject format**: they match accounts by `iss_sub` (the `sub` Windsock
+- **Subject format**: they match accounts by `iss_sub` (the `sub` Hekatekey
   puts in tokens) or by `email`; set `ssf.subjectFormat` to what the
   receiver expects. The CAEP interoperability profile accepts both.
 - **Events**: at least `session-revoked` and `credential-change`, the two
   every CAEP receiver consumes.
 
 The receiver then creates its own stream, verifies it, and — for push — hands
-Windsock its endpoint and the `authorization_header` to present.
+Hekatekey its endpoint and the `authorization_header` to present.
 
 ## What is sent
 
@@ -335,7 +335,7 @@ A feature that detects something a receiver should hear about calls one
 function — nothing about streams, formats or signing:
 
 ```rust
-use windsock_identity::security_event::{
+use hekatekey_identity::security_event::{
     EventSubject, InitiatingEntity, SecurityEvent, SecurityEventKind,
 };
 
@@ -352,7 +352,7 @@ state
     .await;
 ```
 
-`windsock_server::ssf::events` has ready-made helpers for the common cases
+`hekatekey_server::ssf::events` has ready-made helpers for the common cases
 (`session_revoked`, `sessions_revoked`, `credential_changed`,
 `account_disabled`, `account_purged`, …). A new *kind* of event is a variant
 of `SecurityEventKind` plus its URI and payload; add its URI to
@@ -361,12 +361,12 @@ will ever deliver it. `credential-compromise` is defined but not
 advertised: nothing built in detects it.
 
 A host embedding the server can take every event itself with
-`WindsockState::with_event_sink` (the one event seam: SCIM, agents and
+`HekatekeyState::with_event_sink` (the one event seam: SCIM, agents and
 token revocation publish through it too).
 
 ## What is not implemented
 
-- **Receiving** signals (Windsock as an SSF receiver, revoking sessions when
+- **Receiving** signals (Hekatekey as an SSF receiver, revoking sessions when
   a customer's IdP says so).
 - `device-compliance-change` and `risk-level-change` (no device inventory,
   no risk engine), `session-presented` (it would be one event per request).

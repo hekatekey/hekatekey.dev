@@ -1,6 +1,6 @@
 # SCIM provisioning
 
-Windsock is a SCIM 2.0 service provider (RFC 7643, RFC 7644). Each
+Hekatekey is a SCIM 2.0 service provider (RFC 7643, RFC 7644). Each
 organization has its own, so an enterprise identity provider — Microsoft
 Entra ID, Okta, or anything that speaks SCIM — can create, update, disable
 and remove the organization's members and groups.
@@ -15,7 +15,7 @@ and remove the organization's members and groups.
    { "name": "Entra ID" }
    ```
 
-   The response carries `token` (shown once — Windsock keeps only its
+   The response carries `token` (shown once — Hekatekey keeps only its
    SHA-256) and `scimBaseUrl`, `https://<issuer>/scim/v2/{org_id}`.
 2. In the identity provider, configure SCIM 2.0 provisioning with that base
    URL and the token as a bearer token (Entra ID: "Tenant URL" and "Secret
@@ -67,7 +67,7 @@ Another version in the path (`/scim/v1/...`) is answered `400 invalidVers`.
 
 ## What a User is
 
-A windsock **account** is global: one email, one password, possibly many
+A hekatekey **account** is global: one email, one password, possibly many
 organizations. A SCIM **User** is one organization's view of one of its
 **members**:
 
@@ -147,13 +147,13 @@ like anyone's. Transfer ownership in the application first.
 
 ## Groups and roles
 
-A SCIM Group is a windsock group of the organization; its members are the
+A SCIM Group is a hekatekey group of the organization; its members are the
 organization's Users (another organization's user, or a Group, is refused:
 nested groups are not supported). `displayName` is unique within the
 organization, case-insensitively.
 
-**Groups grant no role.** Windsock groups are membership only (see
-`windsock_identity::group`), and the role an application sees in tokens is
+**Groups grant no role.** Hekatekey groups are membership only (see
+`hekatekey_identity::group`), and the role an application sees in tokens is
 the membership role, which SCIM sets through the User's `roles`. Map your
 identity provider's app roles to `roles` (Entra ID: `roles[primary eq
 "True"].value`), and use groups for what your applications read from group
@@ -200,10 +200,10 @@ key that made it or, for a SCIM token, carrying the token's id in
 `metadata.provisioner`.
 
 Changes that matter to other parties are also emitted as security events
-(`windsock_identity::security_event`, the one event seam): delivered as
+(`hekatekey_identity::security_event`, the one event seam): delivered as
 CAEP/RISC Security Event Tokens to the organization's Shared Signals
 receivers ([shared-signals.md](shared-signals.md)), or to the sink a host
-plugs in with `WindsockState::with_event_sink`:
+plugs in with `HekatekeyState::with_event_sink`:
 
 | SCIM change | Security events |
 |---|---|

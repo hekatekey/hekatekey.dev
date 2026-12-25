@@ -1,6 +1,6 @@
 # Integrating an application
 
-Windsock is an OAuth 2.1 authorization server and OpenID Connect Provider.
+Hekatekey is an OAuth 2.1 authorization server and OpenID Connect Provider.
 This page is for people connecting an application to it. Server settings
 are in [configuration.md](configuration.md); the hosted pages' look is in
 [ui-customization.md](ui-customization.md).
@@ -91,8 +91,8 @@ readable only by the calling client's origins (no cookies are involved);
 the authorization endpoint never answers CORS — send the browser there.
 ## Signing out (OpenID Connect logout)
 
-Windsock implements RP-Initiated Logout 1.0, Front-Channel Logout 1.0 and
-Back-Channel Logout 1.0. The OP session is the browser's Windsock session;
+Hekatekey implements RP-Initiated Logout 1.0, Front-Channel Logout 1.0 and
+Back-Channel Logout 1.0. The OP session is the browser's Hekatekey session;
 its `sid` is in every ID token issued through it.
 
 **Sending the user to sign out.** Redirect the browser (or POST a form) to
@@ -111,7 +111,7 @@ The user is asked to confirm (an operator may let a valid `id_token_hint`
 for the browser's own session skip the question:
 `logout.skipConfirmationWithIdTokenHint`), the session ends, every RP of
 the session is notified (below), and the browser goes back to your
-`post_logout_redirect_uri` with only `state` added. Windsock never redirects
+`post_logout_redirect_uri` with only `state` added. Hekatekey never redirects
 when it cannot verify the request — an `id_token_hint` that does not
 verify, a `client_id` that is not the hint's audience, no client at all, or
 a URI you did not register (a different query counts): the user sees the
@@ -120,7 +120,7 @@ asked anything.
 
 **Being told a session ended.** Register either or both:
 
-- `backchannel_logout_uri` (https): Windsock `POST`s
+- `backchannel_logout_uri` (https): Hekatekey `POST`s
   `logout_token=<JWT>` (`application/x-www-form-urlencoded`) there when
   the session ends — whatever ended it: this endpoint, `POST /auth/logout`,
   an administrator, a disabled or suspended account, a password change or
@@ -145,7 +145,7 @@ carries `session_state`. Frame the metadata's `check_session_iframe`
 session_state` from your redirect URI's origin: it answers `unchanged`,
 `changed` (sign in again, with `prompt=none` to try silently) or `error`
 (a malformed message, or an origin that is not one of your redirect
-URIs'). The OP's state lives in the `windsock_opbs` cookie, which the
+URIs'). The OP's state lives in the `hekatekey_opbs` cookie, which the
 iframe reads in your site's context; browsers that block third-party
 cookies make it always answer `changed`, so prefer back-channel logout
 where you can.
@@ -158,7 +158,7 @@ only its own organization's members; with the client policy
 `allOrganizations` it serves members of any organization, who pick one on
 the organization page after signing in.
 
-`organization=<id or slug>` (a Windsock extension, advertised as
+`organization=<id or slug>` (a Hekatekey extension, advertised as
 `organization_parameter_supported: true`) asks for that organization:
 
 - a member of it signs in straight into it, without the picker;
@@ -195,7 +195,7 @@ removes it). Slugs are unique and compared case-insensitively.
 
 A request arriving on an organization's **custom domain** (the
 organization setting `customDomain`) behaves as if it named that
-organization, and the pages wear its theme. Windsock does not terminate
+organization, and the pages wear its theme. Hekatekey does not terminate
 TLS: point the name at the reverse proxy, give the proxy a certificate for
 it, and have the proxy pass the original `Host` header. The issuer, and so
 `iss` in tokens and responses, stays the configured one.
@@ -225,7 +225,7 @@ using the hosted pages. It is off by default and only for clients an
 operator marked `firstParty` and gave a `headlessLoginUri` in the client
 policy: a third party must never see the user's password.
 
-1. The application starts an ordinary authorization request. Windsock
+1. The application starts an ordinary authorization request. Hekatekey
    sends the browser to `headlessLoginUri?interaction=<id>` instead of the
    hosted login page.
 2. The application reads the interaction with `GET /interaction/{id}`
@@ -235,7 +235,7 @@ policy: a third party must never see the user's password.
    `/consent` `{decision: "approve" | "deny", csrf}`. Each answer is the
    new state; a refused step says why.
 3. When the state is `complete`, the application navigates the browser to
-   the returned `redirectTo`. Windsock establishes its own session there
+   the returned `redirectTo`. Hekatekey establishes its own session there
    and sends the code to the redirect URI as usual.
 
 Security constraints:
@@ -252,7 +252,7 @@ Security constraints:
 
 ## Tokens for third-party clients
 
-Access tokens issued to OAuth clients carry `client_id`. Windsock's own API
+Access tokens issued to OAuth clients carry `client_id`. Hekatekey's own API
 accepts them on routes that serve any authenticated principal (such as
 `/whoami`), and answers 403 on the routes that need the person's own
 session: account, organization and administration management.

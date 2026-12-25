@@ -1,18 +1,45 @@
 # Testing
 
 ```sh
-createdb windsock_test
-export WINDSOCK_TEST_DATABASE_URL=postgres://localhost/windsock_test
+createdb hekatekey_test
+export HEKATEKEY_TEST_DATABASE_URL=postgres://localhost/hekatekey_test
 cargo test --workspace
 ```
 
 Database tests create and drop their own scratch databases next to
-`windsock_test` and are skipped when the variable is unset. It is read by
+`hekatekey_test` and are skipped when the variable is unset. It is read by
 the tests only; the server reads no environment.
+
+Scenarios that every storage backend must pass are in
+`crates/hekatekey-storage-contract`, written against the storage traits. Each
+backend runs them from its own `tests/contract_e2e.rs`. A test that needs SQL,
+or is about how DynamoDB is used, stays with its backend.
+
+The tests of `hekatekey-dynamodb` need DynamoDB Local, and are skipped
+without it:
+
+```sh
+docker run -d -p 8000:8000 amazon/dynamodb-local
+export HEKATEKEY_TEST_DYNAMODB_ENDPOINT=http://127.0.0.1:8000
+```
+
+DynamoDB Local has no transaction conflicts, index delay, table creation time
+or point-in-time recovery. To test against the real service, in an account
+where that is acceptable (it creates and deletes tables named
+`hekatekey_test_*`):
+
+```sh
+eval "$(aws configure export-credentials --format env)"
+AWS_REGION=us-east-1 HEKATEKEY_TEST_DYNAMODB_ENDPOINT=aws \
+  cargo test -p hekatekey-dynamodb
+```
+
+It takes about five minutes from another continent. A test that fails leaves
+its table behind.
 
 ## CLI & binary tests
 
-- `crates/windsock/tests/cli.rs` starts the `windsock` binary, verifying
+- `crates/hekatekey/tests/cli.rs` starts the `hekatekey` binary, verifying
   `init`, `serve`, and `openapi --check` against PostgreSQL.
 
 ## Compliance coverage
@@ -27,7 +54,7 @@ python3 scripts/rfc_coverage.py --root .
 
 ## The hosted pages in a browser
 
-`crates/windsock-server/tests/browser_e2e.rs` drives a real headless Chrome
+`crates/hekatekey-server/tests/browser_e2e.rs` drives a real headless Chrome
 through the hosted pages over the DevTools protocol — the authorization
 endpoint's sign-in (and a wrong password), consent and declining it, the second factor,
 the organization picker, `prompt=none`, `prompt=login`, `max_age=0`, the
@@ -42,7 +69,7 @@ needs Chrome or Chromium installed; chromiumoxide finds it in the usual
 places, or set `CHROME` to its path:
 
 ```sh
-cargo test -p windsock-server --features browser-tests --test browser_e2e
+cargo test -p hekatekey-server --features browser-tests --test browser_e2e
 ```
 
 It also signs out through the end-session endpoint: the confirmation, the

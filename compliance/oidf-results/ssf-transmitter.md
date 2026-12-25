@@ -1,8 +1,8 @@
 # OpenID conformance: Shared Signals transmitter
 
 Suite `5.3.1` (revision `4bfcdf8`), run locally with
-`conformance/docker-compose.yml` against `windsock serve` behind
-`https://windsock-ssf.test` (`conformance/ssf-setup.sh`, then
+`conformance/docker-compose.yml` against `hekatekey serve` behind
+`https://hekatekey-ssf.test` (`conformance/ssf-setup.sh`, then
 `conformance/ssf-run.sh`), on `feat/shared-signals` after merging `main`
 (token binding, agents, SCIM). Date: 2026-09-26.
 
@@ -26,17 +26,17 @@ none with warnings.
 - **Push through a relay.** The suite's receiver endpoint sits behind its
   nginx, whose certificate is self-signed for `CN=localhost` with no
   subjectAltName; a transmitter that verifies TLS (RFC 8417 §5.1, and
-  windsock has no setting to turn verification off) cannot connect to it.
+  hekatekey has no setting to turn verification off) cannot connect to it.
   The config's `ssf.receiver.base_url_override` points push deliveries at
-  `https://localhost:9443/test/a/windsock-ssf/ssf-push`, served by
+  `https://localhost:9443/test/a/hekatekey-ssf/ssf-push`, served by
   docker-compose's `ssf-push-relay` (Caddy, internal CA) and forwarded to
-  the suite. windsock trusts the relay's CA through
+  the suite. hekatekey trusts the relay's CA through
   `ssf.push.trustedCertificates` and may reach `localhost` through
   `ssf.push.allowedPrivateHosts` — the two settings a deployment uses for
   a receiver on its own network.
 - **CAEP events.** `openid-ssf-transmitter-stream-caep-interop` waits for
   the transmitter to deliver every CAEP type in `events_delivered`
-  (session-revoked and credential-change: windsock does not produce
+  (session-revoked and credential-change: hekatekey does not produce
   device-compliance-change and does not advertise it). The module asks an
   operator to trigger them; `conformance/ssf-caep-trigger.py` does, for
   every verified stream: two sign-ins of a member account, a password

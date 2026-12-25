@@ -1,8 +1,8 @@
 # OpenID conformance: FAPI 2.0 Security Profile and Message Signing (final)
 
 Suite `5.3.1` (revision `4bfcdf8`), run locally with
-`conformance/docker-compose.yml` against `windsock serve` behind
-`https://windsock-fapi.test` (`conformance/fapi-setup.sh`, then
+`conformance/docker-compose.yml` against `hekatekey serve` behind
+`https://hekatekey-fapi.test` (`conformance/fapi-setup.sh`, then
 `conformance/fapi-run.sh`), on `feat/par-fapi` at `136efda`.
 Date: 2026-09-26.
 
@@ -13,7 +13,7 @@ and the mTLS + DPoP pair registers `dpop_bound_access_tokens`. Clients
 authenticate with `private_key_jwt` (PS256 keys) or
 `self_signed_tls_client_auth` (self-signed P-256 certificates, forwarded by
 the Caddy front); `fapi_profile=plain_fapi`, static clients, discovery.
-Without OpenID Connect the protected resource is windsock-resource's
+Without OpenID Connect the protected resource is hekatekey-resource's
 `protected_api` example (introspection mode); with it, UserInfo.
 
 | Plan | Variant | Modules | PASSED | WARNING | REVIEW | SKIPPED | FAILED |
@@ -48,7 +48,7 @@ Every plan finished with no FAILED module.
   `fapi2-security-profile-final-test-claims-parameter-identity-claims`
   (OpenID Connect plans): `EnsureIdTokenDoesNotContainNonRequestedClaims` /
   `CheckForUnexpectedClaimsInIdToken` — ID tokens carry `org_id`, the
-  organization the grant acts in (a Windsock claim token exchange relies
+  organization the grant acts in (a Hekatekey claim token exchange relies
   on, `docs/integration.md`), and `sid`.
 
 ## Not run
@@ -56,6 +56,6 @@ Every plan finished with no FAILED module.
 - `fapi_profile` values other than `plain_fapi` (national ecosystems:
   Brazil, AU-CDR, ConnectID, UAE, KSA, Chile) and the client-credentials
   profile: they need ecosystem-specific APIs (consents, payments,
-  arrangements) windsock does not implement.
+  arrangements) hekatekey does not implement.
 - `authorization_request_type=rar` and `grant_management=enabled`: RAR
   (RFC 9396) and Grant Management are not part of this branch.

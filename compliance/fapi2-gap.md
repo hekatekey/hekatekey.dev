@@ -1,10 +1,10 @@
-# FAPI 2.0 — where windsock stands
+# FAPI 2.0 — where hekatekey stands
 
 Which requirements of the [FAPI 2.0 Security
 Profile](https://openid.net/specs/fapi-security-profile-2_0-final.html) and
 [FAPI 2.0 Message
 Signing](https://openid.net/specs/fapi-message-signing-2_0-final.html)
-(both final) windsock meets, for a client held to a FAPI profile
+(both final) hekatekey meets, for a client held to a FAPI profile
 (`fapiProfile`: `fapi2-security` or `fapi2-message-signing`, for the
 deployment, an organization or one client — see
 [configuration.md](../configuration.md#fapi-20)). Both specifications are
@@ -14,7 +14,7 @@ covered by a test tagged with its id in `catalog/fapi2-sp.yaml` and
 Signing, final) pass for every `plain_fapi` variant run — see
 [oidf-results/fapi2.md](oidf-results/fapi2.md).
 
-Legend: **met** — the code does it; **deployment** — met by how windsock is
+Legend: **met** — the code does it; **deployment** — met by how hekatekey is
 deployed (the TLS proxy).
 
 ## Authorization server (Security Profile §5.3.2)
@@ -70,7 +70,7 @@ deployed (the TLS proxy).
 | JWKS over TLS; no duplicate `kid`s served | met | Kids are RFC 7638 thumbprints. |
 | Keys sharing a `kid` told apart by kty/use/alg/crv | met | Client key sets may reuse a `kid` for keys that differ in what they are for. |
 
-## Resource servers (§5.3.4, `windsock-resource`)
+## Resource servers (§5.3.4, `hekatekey-resource`)
 
 | Requirement | Status | Notes |
 |---|---|---|
@@ -83,7 +83,7 @@ deployed (the TLS proxy).
 
 | Requirement | Status | Notes |
 |---|---|---|
-| TLS only, TLS 1.2+, BCP 195 recommendations | deployment | TLS is terminated by the proxy (or rustls with `windsock serve --tls-cert`, which offers TLS 1.3 and ECDHE-AEAD TLS 1.2 suites). Pin the proxy to TLS 1.3, or TLS 1.2 with the BCP 195 recommended suites, for FAPI. |
+| TLS only, TLS 1.2+, BCP 195 recommendations | deployment | TLS is terminated by the proxy (or rustls with `hekatekey serve --tls-cert`, which offers TLS 1.3 and ECDHE-AEAD TLS 1.2 suites). Pin the proxy to TLS 1.3, or TLS 1.2 with the BCP 195 recommended suites, for FAPI. |
 | TLS server certificate checks on outgoing connections | met | Every fetch (JWKS, request objects, metadata documents) checks the certificate against the host name. |
 | No TLS stripping (HSTS) on browser endpoints | deployment | The proxy sends HSTS. |
 | `mtls_endpoint_aliases`, `use_mtls_endpoint_aliases` | met | `mtlsBaseUrl`; the client metadata is accepted. |
