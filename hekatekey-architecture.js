@@ -172,16 +172,16 @@
         zh: '后量子 TLS、ML-DSA 签名与封装托管'
       },
       desc: {
-        en: 'Every TLS hop runs X25519MLKEM768 on aws-lc-rs, tokens sign with ML-DSA-65/87 (kty: "AKP") alongside ES256/RS256, and signing keys, TOTP seeds, and broker secrets stay encrypted under ML-KEM-768, Vault Transit, or AWS KMS.',
-        pt: 'Todo TLS roda X25519MLKEM768 em aws-lc-rs, tokens assinam em ML-DSA-65/87 (kty: "AKP") junto a ES256/RS256, e chaves/TOTP/segredos ficam cifrados sob ML-KEM-768, Vault Transit ou AWS KMS.',
-        es: 'Todo TLS usa X25519MLKEM768 en aws-lc-rs, tokens se firman con ML-DSA-65/87 junto a ES256/RS256, y claves/TOTP permanecen cifrados bajo ML-KEM-768, Vault o AWS KMS.',
-        fr: 'TLS utilise X25519MLKEM768 sur aws-lc-rs, les jetons se signent en ML-DSA-65/87, et clés/TOTP restent chiffrés sous ML-KEM-768, Vault Transit ou AWS KMS.',
-        de: 'TLS nutzt X25519MLKEM768 auf aws-lc-rs, Tokens nutzen ML-DSA-65/87, und Schlüssel/TOTP ruhen verschlüsselt unter ML-KEM-768, Vault Transit oder AWS KMS.',
-        ja: '全TLSでX25519MLKEM768、トークンでML-DSA-65/87、鍵・TOTPはML-KEM-768 / Vault Transit / AWS KMS下のAES-256-GCMで保護。',
-        zh: '全链路 TLS 启用 X25519MLKEM768，令牌支持 ML-DSA-65/87，密钥、TOTP 与联合登录密钥在 ML-KEM-768、Vault Transit 或 AWS KMS 下加密存储。'
+        en: 'Every TLS hop runs X25519MLKEM768 on aws-lc-rs, tokens sign with ML-DSA-65/87 (kty: "AKP") alongside ES256/RS256, and signing keys, TOTP seeds, and broker secrets stay AES-256-GCM encrypted under a sealed 256-bit root key (Argon2id + pluggable KeyProvider / HybridMlKem768KeyProvider).',
+        pt: 'Todo TLS roda X25519MLKEM768 em aws-lc-rs, tokens assinam em ML-DSA-65/87 (kty: "AKP") junto a ES256/RS256, e chaves/TOTP/segredos ficam cifrados em AES-256-GCM sob uma chave raiz selada (Argon2id + KeyProvider extensível / HybridMlKem768KeyProvider).',
+        es: 'Todo TLS usa X25519MLKEM768 en aws-lc-rs, tokens se firman con ML-DSA-65/87 junto a ES256/RS256, y claves/TOTP permanecen cifrados en AES-256-GCM bajo una clave raíz sellada (Argon2id + KeyProvider / HybridMlKem768KeyProvider).',
+        fr: 'TLS utilise X25519MLKEM768 sur aws-lc-rs, les jetons se signent en ML-DSA-65/87, et clés/TOTP restent chiffrés en AES-256-GCM sous une clé racine scellée (Argon2id + KeyProvider / HybridMlKem768KeyProvider).',
+        de: 'TLS nutzt X25519MLKEM768 auf aws-lc-rs, Tokens nutzen ML-DSA-65/87, und Schlüssel/TOTP ruhen AES-256-GCM-verschlüsselt unter einem versiegelten Root-Key (Argon2id + KeyProvider / HybridMlKem768KeyProvider).',
+        ja: '全TLSでX25519MLKEM768、トークンでML-DSA-65/87、鍵・TOTPはシール済みルート鍵（Argon2id + 拡張可能なKeyProvider / HybridMlKem768KeyProvider）下のAES-256-GCMで保護。',
+        zh: '全链路 TLS 启用 X25519MLKEM768，令牌支持 ML-DSA-65/87，密钥、TOTP 与联合登录密钥在封装根密钥（Argon2id + 可插拔 KeyProvider / HybridMlKem768KeyProvider）下以 AES-256-GCM 加密存储。'
       },
       file: 'crates/hekatekey-identity/src/pqc.rs',
-      code: '// Unified on constant-time aws-lc-rs (zero ring / rsa 0.9 / p256)\n// Transport:  TLS 1.3 X25519MLKEM768 (FIPS 203)\n// Tokens:     ML-DSA-65 / ML-DSA-87 (FIPS 204, kty: "AKP")\n// Auto-seal:  Hybrid ML-KEM-768 | Vault Transit | AWS KMS'
+      code: '// Unified on constant-time aws-lc-rs (zero ring / rsa 0.9 / p256)\n// Transport:  TLS 1.3 X25519MLKEM768 (FIPS 203)\n// Tokens:     ML-DSA-65 / ML-DSA-87 (FIPS 204, kty: "AKP")\n// Root seal:  PassphraseKeyProvider (Argon2id + AES-256-GCM) | pluggable KeyProvider (HybridMlKem768KeyProvider)'
     },
     {
       id: 'console',
