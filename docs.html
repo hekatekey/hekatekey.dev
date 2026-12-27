@@ -292,7 +292,7 @@ dialog.search-dialog::backdrop { background: rgba(0, 0, 0, 0.52); backdrop-filte
     <section class="doc-section" id="overview">
       <div class="doc-kicker" data-doc-s="overview_k">HekateKey v0.2.1</div>
       <h1><span data-doc-s="overview_h">Overview &amp; Architectural Guarantees</span> <a class="anchor-link" href="#overview">#</a></h1>
-      <p data-doc-html="overview_p">HekateKey replaces heavy JVM identity servers and per-MAU SaaS bills with one Apache-2.0 Rust binary (<code>hekatekey</code>) over PostgreSQL: WebAuthn Passkeys, encrypted TOTP, per-org OIDC brokering, OAuth 2.1, FAPI 2.0 (815/815 OIDF), AI agent delegation, Vault/AWS KMS auto-unseal, Prometheus <code>/metrics</code>, and end-to-end NIST post-quantum crypto.</p>
+      <p data-doc-html="overview_p">HekateKey replaces heavy JVM identity servers and per-MAU SaaS bills with one Apache-2.0 Rust binary (<code>hekatekey</code>) over PostgreSQL: WebAuthn Passkeys, encrypted TOTP, per-org OIDC brokering, OAuth 2.1, FAPI 2.0 (815/815 OIDF), AI agent delegation, sealed root-key management, Prometheus <code>/metrics</code>, and end-to-end NIST post-quantum crypto.</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th data-doc-s="overview_th1">Guarantee</th><th data-doc-s="overview_th2">Enforcement</th></tr></thead>
@@ -314,7 +314,7 @@ dialog.search-dialog::backdrop { background: rgba(0, 0, 0, 0.52); backdrop-filte
 cargo install hekatekey
 
 # Or pull the multi-arch container image from GHCR
-docker pull ghcr.io/hekatekey/hekatekey:0.2.0</code></pre>
+docker pull ghcr.io/hekatekey/hekatekey:0.2.1</code></pre>
     </section>
 
     <section class="doc-section" id="configuration">
@@ -327,9 +327,9 @@ docker pull ghcr.io/hekatekey/hekatekey:0.2.0</code></pre>
 host = "smtp.example.com"
 port = 587
 from = "HekateKey &lt;auth@example.com&gt;"
-tls = "starttls" # "starttls" | "implicit" | "none"
+tls = "starttls" # "starttls" | "tls" | "none"
 username = "smtp-user"
-password = "smtp-password"</code></pre>
+password_file = "smtp-password.txt"</code></pre>
       <h3 data-doc-s="config_h3">Unattended first-boot seeding</h3>
       <p data-doc-html="config_p2">Run <code>hekatekey init --seed seed.toml</code> to atomically provision the initial operator, organizations, users, RFC 8707 resources, OAuth clients, and deployment settings in a single transaction:</p>
       <pre data-code-lang="toml"><code>unseal_passphrase_file = "passphrase.txt"
@@ -353,7 +353,7 @@ signingAlgorithm = "ML-DSA-65"</code></pre>
     <section class="doc-section" id="sealed-start">
       <div class="doc-kicker" data-doc-s="seal_k">Key Custody</div>
       <h2><span data-doc-s="seal_h">Sealed Start &amp; Unseal</span> <a class="anchor-link" href="#sealed-start">#</a></h2>
-      <p data-doc-html="seal_p">At <code>hekatekey init</code>, a random 256-bit root key is sealed with Argon2id (from the operator passphrase, or split via Shamir threshold shares with <code>--shares</code>/<code>--threshold</code>) and combined with an ML-KEM-768 post-quantum wrap by default. Signing keys, TOTP seeds, and OIDC broker secrets stay AES-256-GCM encrypted at rest under this root key.</p>
+      <p data-doc-html="seal_p">At <code>hekatekey init</code>, a random 256-bit root key is sealed via <code>PassphraseKeyProvider</code> (Argon2id + AES-256-GCM, with optional <code>--unseal-passphrase-file</code> for unattended startup), with a pluggable <code>KeyProvider</code> trait and <code>HybridMlKem768KeyProvider</code> in <code>hekatekey-identity</code>. Signing keys, TOTP seeds, and OIDC broker secrets stay AES-256-GCM encrypted at rest under this root key.</p>
       <div class="callout" data-doc-html="seal_callout"><strong>Operational behavior while sealed:</strong> sign-in, sessions, API keys, OIDC discovery, <code>/.well-known/jwks.json</code>, introspection, and revocation stay available immediately. Token issuance and key rotation answer <code>503</code> until unsealed via <code>--unseal-passphrase-file</code> or <code>POST /admin/unseal</code>.</div>
     </section>
 
