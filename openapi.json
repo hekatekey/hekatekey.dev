@@ -18,7 +18,7 @@
         "tags": [
           "tokens"
         ],
-        "summary": "The public keys access tokens are signed with: the active key and every\nretiring key whose window is still open. A verifier that meets an\nunknown `kid` should refetch this once before rejecting.",
+        "summary": "The public keys access tokens are signed with: the active key, the next\none, and every retiring key whose window is still open. A verifier that meets an\nunknown `kid` should refetch this once before rejecting.",
         "operationId": "jwks",
         "responses": {
           "200": {
@@ -1313,7 +1313,7 @@
             }
           },
           "400": {
-            "description": "Invalid overrides",
+            "description": "Invalid overrides, or the custom domain of another organization",
             "content": {
               "application/json": {
                 "schema": {
@@ -1799,7 +1799,7 @@
         "tags": [
           "admin"
         ],
-        "summary": "End every session a member has in this organization.",
+        "summary": "End every session and refresh token a member has in this organization,\noffline access included.",
         "operationId": "sign_out_member",
         "parameters": [
           {
@@ -3476,7 +3476,7 @@
         "tags": [
           "broker"
         ],
-        "summary": "Start an upstream OIDC brokered sign-in: creates single-use CSRF `state`,\nOIDC `nonce`, and PKCE `S256` challenge, checks the upstream\n`authorization_endpoint` against SSRF rules, and redirects the browser.",
+        "summary": "Start an upstream OIDC brokered sign-in: creates single-use CSRF `state`,\nOIDC `nonce`, and PKCE `S256` challenge, checks the upstream\n`authorization_endpoint` against SSRF rules, and redirects the browser. The\nalias of a SAML provider starts a SAML sign-in.",
         "operationId": "broker_login",
         "parameters": [
           {
@@ -3528,7 +3528,7 @@
         ],
         "responses": {
           "303": {
-            "description": "Redirect to upstream authorization_endpoint"
+            "description": "Redirect to the upstream identity provider"
           },
           "400": {
             "description": "Invalid request or blocked upstream URL",
@@ -3562,7 +3562,7 @@
           "auth"
         ],
         "summary": "Sign in with email and password.",
-        "description": "For an account with MFA the answer is 202 with a challenge instead of a\nsession; `POST /auth/mfa/verify` completes the sign-in. After\nrepeated failures the account is locked for a while, and a locked\naccount answers exactly like a wrong password (see\n`auth::login_hardening`). Requests are also limited per client address.",
+        "description": "Only an email signs in here: a user name names a member of one\norganization, and this endpoint is of none.\n\nFor an account with MFA the answer is 202 with a challenge instead of a\nsession; `POST /auth/mfa/verify` completes the sign-in. After\nrepeated failures the account is locked for a while, and a locked\naccount answers exactly like a wrong password (see\n`auth::login_hardening`). Requests are also limited per client address.",
         "operationId": "login",
         "requestBody": {
           "content": {
@@ -3777,6 +3777,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The server is sealed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -3821,6 +3831,16 @@
           },
           "404": {
             "description": "No enrollment in progress",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server is sealed",
             "content": {
               "application/json": {
                 "schema": {
@@ -3882,6 +3902,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The server is sealed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -3936,6 +3966,16 @@
           },
           "429": {
             "description": "Too many failed attempts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server is sealed",
             "content": {
               "application/json": {
                 "schema": {
@@ -4006,7 +4046,7 @@
             }
           },
           "503": {
-            "description": "The rate limiter is unavailable; nothing was checked",
+            "description": "The rate limiter is unavailable, or the server is sealed; nothing was checked",
             "content": {
               "application/json": {
                 "schema": {
@@ -4322,6 +4362,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Not a recent, direct sign-in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -4351,6 +4401,16 @@
           },
           "401": {
             "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a recent, direct sign-in",
             "content": {
               "application/json": {
                 "schema": {
@@ -4424,7 +4484,27 @@
             }
           },
           "429": {
-            "description": "Too many failed attempts; try again later",
+            "description": "Too many failed attempts, or requests from this address; try again later",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The user's directory did not confirm the password: it may hold, and every session is signed out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The rate limiter or the user's directory cannot be reached; nothing was changed",
             "content": {
               "application/json": {
                 "schema": {
@@ -4441,7 +4521,7 @@
         "tags": [
           "auth"
         ],
-        "summary": "Ask for a password reset link by email. Always answers `202` with the\nsame body for a well-formed email, whether or not it has an account.",
+        "summary": "Ask for a password reset link by email. Always answers `202` with the\nsame body for a well-formed name, whether or not it has an account.",
         "operationId": "forgot_password",
         "requestBody": {
           "content": {
@@ -4465,7 +4545,7 @@
             }
           },
           "400": {
-            "description": "Not a valid email address",
+            "description": "Not a valid email address or user name",
             "content": {
               "application/json": {
                 "schema": {
@@ -4550,6 +4630,36 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many requests from this address, or tries with this link; see Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The user's directory did not confirm the password: it may hold, and every session is signed out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The rate limiter or the user's directory cannot be reached; nothing was changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4623,6 +4733,235 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The name is kept in the organization's directory",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/saml-signing-keys": {
+      "get": {
+        "tags": [
+          "saml"
+        ],
+        "summary": "Every SAML signing key, its state and its certificate. Never private\nmaterial. Empty until SAML is first used.",
+        "operationId": "list_saml_signing_keys",
+        "responses": {
+          "200": {
+            "description": "Keys, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SamlSigningKeyView"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a signing-key administrator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Access tokens are not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/saml-signing-keys/prepare": {
+      "post": {
+        "tags": [
+          "saml"
+        ],
+        "summary": "Publish the next SAML signing key: its certificate joins the identity\nprovider metadata, and it signs nothing until it is activated. With a next\nkey already there, returns that one.",
+        "operationId": "prepare_saml_signing_key",
+        "responses": {
+          "200": {
+            "description": "The next key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SamlSigningKeyView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a signing-key administrator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Access tokens are not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server is sealed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/saml-signing-keys/{kid}/activate": {
+      "post": {
+        "tags": [
+          "saml"
+        ],
+        "summary": "Sign with the prepared key `kid` from now on. The previous key signs nothing\nmore, its private half is destroyed, and its certificate stays in the\nmetadata until it is retired. A Service Provider that does not trust the new\ncertificate yet refuses sign-ins from this moment.",
+        "operationId": "activate_saml_signing_key",
+        "parameters": [
+          {
+            "name": "kid",
+            "in": "path",
+            "description": "The prepared key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The key that signs; unchanged if it already did",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SamlSigningKeyView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a signing-key administrator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such key, or access tokens are not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The key is not a prepared one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/saml-signing-keys/{kid}/retire": {
+      "post": {
+        "tags": [
+          "saml"
+        ],
+        "summary": "Take key `kid` out of the metadata for good: the previous key once every\nService Provider trusts the new one, or a prepared key that will not be\nused. The key that signs cannot be retired.",
+        "operationId": "retire_saml_signing_key",
+        "parameters": [
+          {
+            "name": "kid",
+            "in": "path",
+            "description": "The key to retire",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The retired key; unchanged if it already was",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SamlSigningKeyView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a signing-key administrator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such key, or access tokens are not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The key is the one that signs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -4632,7 +4971,7 @@
         "tags": [
           "auth"
         ],
-        "summary": "The signed-in user's active sessions, in every organization, newest\nfirst.",
+        "summary": "The signed-in user's active sessions, newest first: in every\norganization, or only the current one after a federated sign-in.",
         "operationId": "list_my_sessions",
         "responses": {
           "200": {
@@ -4777,8 +5116,19 @@
         "tags": [
           "tokens"
         ],
-        "summary": "Rotate the signing key: a new key starts signing now; the previous one\nkeeps verifying until every token it signed has expired, then leaves the\nkey set. Returns the key set after the rotation.",
+        "summary": "Rotate the signing keys. The new keys are published now and start to sign\nat `activateAfter`, when no cached key set can lack them; until then\nanother rotation changes nothing. The previous keys keep verifying until\nevery token they signed has expired, then leave the key set. With\n`immediate=true` the new keys sign at once, for keys that must not sign any\nmore: clients that cached the key set refuse new tokens until they fetch it\nagain. Returns the key set after the rotation.",
         "operationId": "rotate_signing_keys",
+        "parameters": [
+          {
+            "name": "immediate",
+            "in": "query",
+            "description": "Sign with the new keys at once",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Rotated; keys, newest first",
@@ -5174,7 +5524,7 @@
         ],
         "responses": {
           "200": {
-            "description": "`step` (login, mfa, organization, consent, complete), the CSRF token, and what the step needs"
+            "description": "`step` (login, mfa, organization, consent, complete), the CSRF token, and what the step needs. On login, `signInWith` says what `email` takes: `email`, `username` or `username_or_email`"
           },
           "403": {
             "description": "Not a headless client, or origin not allowed"
@@ -5217,7 +5567,7 @@
           }
         ],
         "requestBody": {
-          "description": "{csrf, email, password} | {csrf, code} | {csrf, organizationId} | {csrf, decision}",
+          "description": "{csrf, email, password, rememberMe?} | {csrf, code} | {csrf, organizationId} | {csrf, decision}",
           "content": {
             "application/json": {
               "schema": {
@@ -5293,7 +5643,7 @@
         "tags": [
           "organizations"
         ],
-        "summary": "Accept an invitation and sign in to its organization: as the signed-in\nuser (whose email must match), with the existing account's password, or\nby creating the account with a new password.",
+        "summary": "Accept an invitation and sign in to its organization: as the signed-in\nuser (whose email must match), with the existing account's password, or\nby creating the account with a new password. An existing account with MFA\njoins and is answered 202 with a challenge, as `POST /auth/login` does.",
         "operationId": "accept_invitation",
         "parameters": [
           {
@@ -5327,6 +5677,16 @@
               }
             }
           },
+          "202": {
+            "description": "Joined; a second factor is required to sign in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaChallengeResponse"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Invalid, expired or already used invitation",
             "content": {
@@ -5348,7 +5708,7 @@
             }
           },
           "403": {
-            "description": "Signed in as a different email",
+            "description": "Signed in as a different email, or the existing account is disabled",
             "content": {
               "application/json": {
                 "schema": {
@@ -5413,7 +5773,7 @@
         "summary": "Submit the sign-in form.",
         "operationId": "login_submit",
         "requestBody": {
-          "description": "interaction, csrf, email, password",
+          "description": "interaction, csrf, email (or the user name, in an organization's sign-in), password",
           "content": {
             "application/x-www-form-urlencoded": {
               "schema": {
@@ -5957,7 +6317,7 @@
           "tokens"
         ],
         "summary": "Token introspection (RFC 7662). The caller authenticates as a client\n(HTTP Basic or `client_id`/`client_secret`, or an API key as a bearer\ntoken). A token of any other organization is reported inactive, and so\nis a token issued for a specific resource unless the caller is that\nresource (its API key's token settings name it): a resource learns\nnothing about tokens that are not for it (RFC 7662 §4).",
-        "description": "With `Accept: application/token-introspection+jwt` the answer is a\nsigned JWT (RFC 9701): `iss`, `aud` (the caller's client id), `iat` and\nthe response in `token_introspection`, typed `token-introspection+jwt`\nand signed with the caller's `introspection_signed_response_alg` (RS256\nby default).",
+        "description": "With `Accept: application/token-introspection+jwt` the answer is a\nsigned JWT (RFC 9701): `iss`, `aud` (the caller's client id), `iat` and\nthe response in `token_introspection`, typed `token-introspection+jwt`\nand signed with the caller's `introspection_signed_response_alg` (by\ndefault the deployment's `tokens.responseSigningAlgorithm`).",
         "operationId": "introspect",
         "requestBody": {
           "content": {
@@ -8462,6 +8822,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "The provider was changed meanwhile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       },
@@ -8499,6 +8869,153 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/current/saml/providers/{provider_id}/metadata": {
+      "post": {
+        "tags": [
+          "saml"
+        ],
+        "summary": "Read the provider's metadata URL now and take what it says.",
+        "description": "Unlike when it is due, new certificates need no signature by a known one:\nthe administrator who asks vouches for them. With `metadataCertificatePem`\nthe document must be signed by it all the same.",
+        "operationId": "refresh_saml_provider_metadata",
+        "parameters": [
+          {
+            "name": "provider_id",
+            "in": "path",
+            "description": "SAML IdP id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The SAML IdP with what its metadata says now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SamlProviderView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No metadata URL, or its document cannot be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner or admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The provider was changed meanwhile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/current/saml/signing-key": {
+      "get": {
+        "tags": [
+          "saml"
+        ],
+        "summary": "The signing key the organization brought from Keycloak, which its Service\nProviders already trust. Never private material.",
+        "operationId": "get_own_saml_signing_key",
+        "responses": {
+          "200": {
+            "description": "The organization's own key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnSamlSigningKeyView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner or admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The deployment's key signs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "saml"
+        ],
+        "summary": "Give up the organization's own key and destroy it: the deployment's signs\nfrom now on. Its certificates are in the metadata beforehand, for Service\nProviders to learn.",
+        "operationId": "delete_own_saml_signing_key",
+        "responses": {
+          "204": {
+            "description": "The deployment's key signs"
+          },
+          "403": {
+            "description": "Not an owner or admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The deployment's key signs already",
             "content": {
               "application/json": {
                 "schema": {
@@ -8595,12 +9112,57 @@
         }
       }
     },
+    "/saml/logout/continue": {
+      "get": {
+        "tags": [
+          "saml"
+        ],
+        "summary": "Where a browser goes on with a SAML single logout after a page of this\nserver's.",
+        "operationId": "continue_logout",
+        "parameters": [
+          {
+            "name": "step",
+            "in": "query",
+            "description": "The step, usable once",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Auto-submit form to the next Service Provider, or the signed-out page",
+            "content": {
+              "text/html": {}
+            }
+          },
+          "303": {
+            "description": "To the next Service Provider, or back to the application"
+          },
+          "400": {
+            "description": "Expired or already used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/saml/{org}/idp/metadata": {
       "get": {
         "tags": [
           "saml"
         ],
-        "summary": "Publish SAML 2.0 Identity Provider metadata XML for an organization.",
+        "summary": "Publish SAML 2.0 Identity Provider metadata XML for an organization. It has\na signing `KeyDescriptor` for every SAML signing key that is not retired,\nthe one that signs first.",
         "operationId": "idp_metadata",
         "parameters": [
           {
@@ -8667,7 +9229,16 @@
             "name": "SAMLRequest",
             "in": "query",
             "description": "DEFLATE + base64 encoded LogoutRequest",
-            "required": true,
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "SAMLResponse",
+            "in": "query",
+            "description": "DEFLATE + base64 encoded LogoutResponse, answering this server's LogoutRequest",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -8684,13 +9255,16 @@
         ],
         "responses": {
           "200": {
-            "description": "Auto-submit HTTP-POST form containing signed LogoutResponse",
+            "description": "Auto-submit HTTP-POST form: a LogoutRequest to the session's next Service Provider, or the LogoutResponse",
             "content": {
               "text/html": {}
             }
           },
+          "303": {
+            "description": "The same by the HTTP-Redirect binding"
+          },
           "400": {
-            "description": "Invalid LogoutRequest or unregistered SP",
+            "description": "Invalid message, unregistered SP, or one without a logout URL",
             "content": {
               "application/json": {
                 "schema": {
@@ -8723,13 +9297,16 @@
         ],
         "responses": {
           "200": {
-            "description": "Auto-submit HTTP-POST form containing signed LogoutResponse",
+            "description": "Auto-submit HTTP-POST form: a LogoutRequest to the session's next Service Provider, or the LogoutResponse",
             "content": {
               "text/html": {}
             }
           },
+          "303": {
+            "description": "The same by the HTTP-Redirect binding"
+          },
           "400": {
-            "description": "Invalid LogoutRequest or unregistered SP",
+            "description": "Invalid message, unregistered SP, or one without a logout URL",
             "content": {
               "application/json": {
                 "schema": {
@@ -8782,23 +9359,16 @@
         ],
         "responses": {
           "200": {
-            "description": "Auto-submit HTTP-POST form containing signed SAMLResponse",
+            "description": "Auto-submit HTTP-POST form containing signed SAMLResponse: an assertion, or why there is none",
             "content": {
               "text/html": {}
             }
           },
+          "303": {
+            "description": "To the sign-in pages, which end in the same form"
+          },
           "400": {
             "description": "Invalid AuthnRequest or unregistered SP",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Active user session required",
             "content": {
               "application/json": {
                 "schema": {
@@ -8841,23 +9411,16 @@
         ],
         "responses": {
           "200": {
-            "description": "Auto-submit HTTP-POST form containing signed SAMLResponse",
+            "description": "Auto-submit HTTP-POST form containing signed SAMLResponse: an assertion, or why there is none",
             "content": {
               "text/html": {}
             }
           },
+          "303": {
+            "description": "To the sign-in pages, which end in the same form"
+          },
           "400": {
             "description": "Invalid AuthnRequest or unregistered SP",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Active user session required",
             "content": {
               "application/json": {
                 "schema": {
@@ -8937,7 +9500,7 @@
         "tags": [
           "saml"
         ],
-        "summary": "Assertion Consumer Service (ACS): receive and validate an HTTP-POST `SAMLResponse`,\nenforce single-use `InResponseTo` & assertion ID replay protection, link or JIT-provision\nthe user, issue an `HttpOnly SameSite=Lax` session cookie, and record an audit event.",
+        "summary": "Assertion Consumer Service (ACS): receive and validate an HTTP-POST `SAMLResponse`,\nenforce single-use `InResponseTo` & assertion ID replay protection, link or JIT-provision\nthe user, issue an `HttpOnly SameSite=Lax` session cookie, and record an audit event. A\nresponse to no request is refused unless the provider has `allowIdpInitiated`.",
         "operationId": "sp_acs",
         "parameters": [
           {
@@ -8985,6 +9548,16 @@
           },
           "404": {
             "description": "Organization or SAML IdP not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The IdP's metadata has expired",
             "content": {
               "application/json": {
                 "schema": {
@@ -9053,6 +9626,16 @@
           },
           "404": {
             "description": "Organization or SAML IdP not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The IdP's metadata has expired",
             "content": {
               "application/json": {
                 "schema": {
@@ -9972,7 +10555,6 @@
         "description": "A member as the admin console shows them.",
         "required": [
           "userId",
-          "email",
           "role",
           "status",
           "mfaEnabled"
@@ -9993,7 +10575,11 @@
             ]
           },
           "email": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`null` for an account without one."
           },
           "joinedAt": {
             "type": [
@@ -10040,6 +10626,13 @@
           "userId": {
             "type": "string",
             "format": "uuid"
+          },
+          "userName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The member's user name in this organization; the email if they have\nno other."
           }
         }
       },
@@ -10511,14 +11104,6 @@
         "type": "object",
         "description": "Back-channel logout delivery.",
         "properties": {
-          "allowedPrivateHosts": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Host names (exact, lower case) whose logout endpoints may resolve\nto private, loopback or other special-use addresses. Empty: none may.",
-            "default": []
-          },
           "maxAttempts": {
             "type": "integer",
             "format": "int64",
@@ -10536,14 +11121,6 @@
             "format": "int64",
             "description": "Lifetime of a Logout Token (30 to 600 seconds).",
             "default": 120
-          },
-          "trustedCertificates": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Extra certificate authorities (PEM) RPs' logout endpoints may chain\nto, besides the public Web PKI.",
-            "default": []
           }
         },
         "additionalProperties": false
@@ -10613,27 +11190,11 @@
         "type": "object",
         "description": "Ping and push callbacks to clients (CIBA Core §10.2, §10.3).",
         "properties": {
-          "allowedPrivateHosts": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Host names (exact, lower case) whose notification endpoints may\nresolve to private, loopback or other special-use addresses. Empty:\nnone may — a client cannot point this server at its own network.",
-            "default": []
-          },
           "timeoutMs": {
             "type": "integer",
             "format": "int64",
             "description": "Timeout of one callback (100 to 30000 ms).",
             "default": 5000
-          },
-          "trustedCertificates": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Extra certificate authorities (PEM) endpoints may chain to, besides\nthe public Web PKI.",
-            "default": []
           }
         },
         "additionalProperties": false
@@ -10673,9 +11234,7 @@
               }
             ],
             "default": {
-              "allowedPrivateHosts": [],
-              "timeoutMs": 5000,
-              "trustedCertificates": []
+              "timeoutMs": 5000
             }
           },
           "notifyByEmail": {
@@ -10774,6 +11333,10 @@
               "type": "string"
             },
             "description": "Origins allowed to call the headless API from a browser (CORS)."
+          },
+          "lifetimes": {
+            "type": "object",
+            "description": "Token and session lifetimes of the client's own, in seconds:\n`accessTokenSeconds` (60 to the deployment's), `sessionIdleSeconds`,\n`sessionMaxSeconds`, `offlineSessionIdleSeconds` and\n`offlineSessionMaxSeconds`. What is absent follows the organization."
           },
           "requirePkce": {
             "type": "boolean",
@@ -11105,7 +11668,7 @@
       },
       "CreateSamlProviderRequest": {
         "type": "object",
-        "description": "Request to register an upstream SAML 2.0 Identity Provider.\nSupply either `metadataXml` (auto-populating `entityId`, `ssoUrl`, `x509CertPem`,\n`nameIdFormat`) or explicit manual fields.",
+        "description": "Request to register an upstream SAML 2.0 Identity Provider.\nSupply `metadataUrl` or `metadataXml` (either gives `entityId`, `ssoUrl`, `x509CertsPem`\nwith every signing certificate, `nameIdFormat`) or explicit manual fields.",
         "required": [
           "alias",
           "displayName"
@@ -11113,6 +11676,10 @@
         "properties": {
           "alias": {
             "type": "string"
+          },
+          "allowIdpInitiated": {
+            "type": "boolean",
+            "description": "Accept responses to no request of this server. The user of the browser\nmay then not know who they are signed in as."
           },
           "displayName": {
             "type": "string"
@@ -11126,8 +11693,33 @@
               "null"
             ]
           },
+          "groupMappings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SamlGroupMapping"
+            },
+            "description": "The groups it decides about at every sign-in, none of which may\nadminister the realm. Other groups it names are ignored."
+          },
           "jitProvisioning": {
             "type": "boolean"
+          },
+          "linkByEmail": {
+            "type": "boolean",
+            "description": "Sign in to the member who has the email it asserts. SAML does not say\nwhether an email was verified: turn it on only for a provider that\nverifies them."
+          },
+          "metadataCertificatePem": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The certificate that signs the metadata. Without it, a change of\ncertificates or address must be signed with one it already uses."
+          },
+          "metadataUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where its metadata is read from, `https` only, now and whenever it is\ndue. `ssoUrl` and `x509CertsPem` come from it."
           },
           "metadataXml": {
             "type": [
@@ -11150,11 +11742,15 @@
           "wantAssertionsSigned": {
             "type": "boolean"
           },
-          "x509CertPem": {
+          "x509CertsPem": {
             "type": [
-              "string",
+              "array",
               "null"
-            ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The certificates it may sign with, one PEM per entry: several while it\nchanges keys. At most 10."
           }
         },
         "additionalProperties": false
@@ -11600,7 +12196,7 @@
             "items": {
               "type": "string"
             },
-            "description": "JWS algorithms accepted on DPoP proofs, advertised as\n`dpop_signing_alg_values_supported`. Asymmetric only: `ES256`,\n`ES384`, `EdDSA`, `PS256`, `RS256`.",
+            "description": "JWS algorithms accepted on DPoP proofs, advertised as\n`dpop_signing_alg_values_supported`. Asymmetric only: RSA\n(`RS*`, `PS*`), `ES256`, `ES384`, `EdDSA`, `ML-DSA-65`, `ML-DSA-87`.",
             "default": [
               "RS256",
               "RS384",
@@ -11664,7 +12260,16 @@
         ],
         "properties": {
           "email": {
-            "type": "string"
+            "type": "string",
+            "description": "The account's email or, with `organizationId`, the member's user\nname there."
+          },
+          "organizationId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The organization `email` may be a user name of."
           }
         }
       },
@@ -11707,9 +12312,7 @@
               "intervalSeconds": 5,
               "maxExpirySeconds": 1800,
               "notification": {
-                "allowedPrivateHosts": [],
-                "timeoutMs": 5000,
-                "trustedCertificates": []
+                "timeoutMs": 5000
               },
               "notifyByEmail": true
             }
@@ -11853,11 +12456,9 @@
             ],
             "default": {
               "backchannel": {
-                "allowedPrivateHosts": [],
                 "maxAttempts": 5,
                 "timeoutMs": 5000,
-                "tokenTtlSeconds": 120,
-                "trustedCertificates": []
+                "tokenTtlSeconds": 120
               },
               "requestTtlSeconds": 600,
               "revokeOfflineTokens": false,
@@ -11927,6 +12528,18 @@
             ],
             "default": {
               "maxRequests": 1200,
+              "windowSeconds": 60
+            }
+          },
+          "passwordGrantRateLimit": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PasswordGrantRateLimitSettings",
+                "description": "Limit of a confidential client on the password grant."
+              }
+            ],
+            "default": {
+              "maxRequests": 600,
               "windowSeconds": 60
             }
           },
@@ -12008,6 +12621,15 @@
             "description": "Mark the session cookie `Secure` (turn on behind HTTPS).",
             "default": false
           },
+          "sessionIdleTimeoutSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "A session unused this long ends (60 to 31536000 seconds). `null`:\nonly `sessionTtlHours` ends it.",
+            "default": null
+          },
           "sessionTtlHours": {
             "type": "integer",
             "format": "int64",
@@ -12036,10 +12658,8 @@
                 "maxWaitSeconds": 20
               },
               "push": {
-                "allowedPrivateHosts": [],
                 "maxAttempts": 10,
-                "timeoutMs": 10000,
-                "trustedCertificates": []
+                "timeoutMs": 10000
               },
               "subjectFormat": "iss_sub"
             }
@@ -12730,11 +13350,9 @@
               }
             ],
             "default": {
-              "allowedPrivateHosts": [],
               "maxAttempts": 5,
               "timeoutMs": 5000,
-              "tokenTtlSeconds": 120,
-              "trustedCertificates": []
+              "tokenTtlSeconds": 120
             }
           },
           "requestTtlSeconds": {
@@ -12783,7 +13401,6 @@
         "type": "object",
         "required": [
           "userId",
-          "email",
           "role",
           "status"
         ],
@@ -12795,7 +13412,11 @@
             ]
           },
           "email": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`null` for an account without one."
           },
           "joinedAt": {
             "type": [
@@ -12813,6 +13434,13 @@
           "userId": {
             "type": "string",
             "format": "uuid"
+          },
+          "userName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The member's user name in this organization, when it is not the\nemail."
           }
         }
       },
@@ -13270,12 +13898,30 @@
             "description": "Access-token lifetime for this organization's tokens (60 to 3600\nseconds). Can shorten the global lifetime, never lengthen it: a\nlonger value is capped at the global one when used, because signing\nkeys are retired on the global lifetime's schedule.",
             "default": null
           },
+          "adminLinkTtlSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "How long a link in an email an administrator sent is good (60 to\n86400 seconds).",
+            "default": null
+          },
           "allowImpersonation": {
             "type": [
               "boolean",
               "null"
             ],
             "description": "Whether this organization allows impersonation by token exchange.",
+            "default": null
+          },
+          "authorizationCodeTtlSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "How long an authorization code of this organization is good (10 to\n600 seconds).",
             "default": null
           },
           "authorizationDetailsTypes": {
@@ -13289,12 +13935,37 @@
             "description": "Authorization details types (RFC 9396) this organization accepts\nbesides the global ones; a type named in both uses this one.",
             "default": null
           },
+          "bruteForce": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The account lockout of this organization's members, instead of the\ndeployment's `lockout`: `protected`, `failureFactor`, `strategy`\n(`MULTIPLE` or `LINEAR`), `waitIncrementSeconds`,\n`maxFailureWaitSeconds`, `maxDeltaTimeSeconds`,\n`quickLoginCheckMilliseconds`, `minimumQuickLoginWaitSeconds`,\n`permanentLockout`, `maxTemporaryLockouts` and\n`maxSecondaryAuthFailures` (see docs/configuration.md)."
+          },
           "customDomain": {
             "type": [
               "string",
               "null"
             ],
             "description": "A host name (`login.acme.com`) whose requests are this\norganization's: its theme, and its organization preselected at\nsign-in. TLS and routing for it are the deployment's proxy's job.",
+            "default": null
+          },
+          "deviceCodeTtlSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "How long a device code is good (60 to 3600 seconds).",
+            "default": null
+          },
+          "deviceIntervalSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "How often a device may ask for its tokens (1 to 60 seconds).",
             "default": null
           },
           "fapiProfile": {
@@ -13309,6 +13980,15 @@
             ],
             "default": null
           },
+          "interactionTtlSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "How long a sign-in at a client of this organization may take (60 to\n3600 seconds).",
+            "default": null
+          },
           "jwtBearerIssuers": {
             "type": [
               "array",
@@ -13318,6 +13998,21 @@
               "$ref": "#/components/schemas/JwtBearerIssuerDocument"
             },
             "description": "Issuers whose JWT authorization grants (RFC 7523) this\norganization's clients may exchange for tokens.",
+            "default": null
+          },
+          "languages": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The languages of the pages under this organization's realm URLs:\n`enabled` (`false`: English only), `supported` and `default` (see\ndocs/configuration.md)."
+          },
+          "loginWithEmailAllowed": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether members sign in with their email besides their user name\nwhere the organization is known: its realm endpoints and its own\nclients (default `true`; Keycloak's `loginWithEmailAllowed`). A\nmember without a user name of their own goes by the email either way.",
             "default": null
           },
           "metadataDocumentAllowedDomains": {
@@ -13351,6 +14046,22 @@
             "description": "Second-factor wait for sign-ins into this organization (30 to 1800\nseconds).",
             "default": null
           },
+          "passwordPolicy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Password rules of this organization, on top of the deployment's\n`passwordPolicy`, in Keycloak's syntax: `length(12) and digits(1)`\n(see docs/configuration.md).",
+            "default": null
+          },
+          "registrationEmailAsUsername": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether a member's user name is their email: users created and\nupdated through the Keycloak Admin and Account APIs get it as their\nuser name (default `false`; Keycloak's\n`registrationEmailAsUsername`).",
+            "default": null
+          },
           "registrationPolicy": {
             "type": [
               "string",
@@ -13359,13 +14070,34 @@
             "description": "Who may register clients into this organization through\n`POST /oauth/register`: `open`, `initial-access-token` or\n`disabled`.",
             "default": null
           },
-          "sessionTtlHours": {
+          "responseSigningAlgorithm": {
             "type": [
-              "integer",
+              "string",
               "null"
             ],
-            "format": "int64",
-            "description": "Session lifetime for sessions in this organization (1 to 8760\nhours).",
+            "description": "`ML-DSA-65`, `ML-DSA-87`, `ES256`, `RS256` or `PS256`: the\nalgorithm ID tokens, JARM responses, back-channel logout tokens and\nJWT introspection responses for clients of this organization that\nregistered none are signed with. Absent/`null` follows this\norganization's `signingAlgorithm` when set, otherwise the global\n`tokens.responseSigningAlgorithm`.",
+            "default": null
+          },
+          "securityHeaders": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The security headers of this organization's pages, instead of the\ndeployment's: `xFrameOptions`, `contentSecurityPolicy`,\n`contentSecurityPolicyReportOnly`, `xContentTypeOptions`,\n`xRobotsTag`, `strictTransportSecurity` and `referrerPolicy` (see\ndocs/configuration.md). Empty: not sent."
+          },
+          "sessions": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "How long sessions and refresh tokens of this organization last, in\nseconds, over the deployment's: `idleSeconds`, `maxSeconds`,\n`rememberMe`, `rememberMeIdleSeconds`, `rememberMeMaxSeconds`,\n`clientIdleSeconds`, `clientMaxSeconds`, `offlineIdleSeconds`,\n`offlineMaxEnabled`, `offlineMaxSeconds`, `clientOfflineIdleSeconds`\nand `clientOfflineMaxSeconds` (see docs/configuration.md)."
+          },
+          "signingAlgorithm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`ML-DSA-65`, `ML-DSA-87`, `ES256`, `RS256` or `PS256`: the\nalgorithm access tokens of this organization are signed with. Also\nbecomes this organization's default for signed responses unless\n`responseSigningAlgorithm` is set.",
             "default": null
           },
           "theme": {
@@ -13386,6 +14118,15 @@
               "null"
             ],
             "description": "Whether this organization offers token exchange.",
+            "default": null
+          },
+          "userLinkTtlSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "How long a link in an email the user asked for is good (60 to 86400\nseconds).",
             "default": null
           }
         },
@@ -13449,6 +14190,28 @@
             "description": "The signed-in user's role in this organization."
           },
           "timezone": {
+            "type": "string"
+          }
+        }
+      },
+      "OwnSamlSigningKeyView": {
+        "type": "object",
+        "description": "The key an organization signs SAML with instead of the deployment's.",
+        "required": [
+          "kid",
+          "certificatePem",
+          "createdAt"
+        ],
+        "properties": {
+          "certificatePem": {
+            "type": "string",
+            "description": "The certificate Service Providers trust."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kid": {
             "type": "string"
           }
         }
@@ -13697,6 +14460,26 @@
           }
         }
       },
+      "PasswordGrantRateLimitSettings": {
+        "type": "object",
+        "description": "Password grants per confidential client per window, on top of the limit\neach user name has (`rateLimit`).",
+        "properties": {
+          "maxRequests": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Requests allowed per window (1 to 1000000).",
+            "default": 600,
+            "minimum": 0
+          },
+          "windowSeconds": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Window length (1 to 86400 seconds).",
+            "default": 60
+          }
+        },
+        "additionalProperties": false
+      },
       "PasswordPolicySettings": {
         "type": "object",
         "description": "NIST SP 800-63B-4 password policy and breached-password defense.",
@@ -13941,6 +14724,7 @@
               "string",
               "null"
             ],
+            "description": "Clients of an organization where the user has a user name of their own\nread that one instead.",
             "default": null
           },
           "profile": {
@@ -14309,6 +15093,24 @@
           }
         }
       },
+      "SamlGroupMapping": {
+        "type": "object",
+        "description": "Who the provider puts in its group `value` is in group `groupId` here, and\nnobody else it signs in is.",
+        "required": [
+          "value",
+          "groupId"
+        ],
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "SamlProviderView": {
         "type": "object",
         "required": [
@@ -14318,17 +15120,24 @@
           "displayName",
           "entityId",
           "ssoUrl",
-          "x509CertPem",
+          "x509CertsPem",
           "nameIdFormat",
           "wantAssertionsSigned",
           "enabled",
           "jitProvisioning",
+          "linkByEmail",
+          "allowIdpInitiated",
+          "groupMappings",
           "createdAt",
           "updatedAt"
         ],
         "properties": {
           "alias": {
             "type": "string"
+          },
+          "allowIdpInitiated": {
+            "type": "boolean",
+            "description": "Accepts responses to no request of this server."
           },
           "createdAt": {
             "type": "string",
@@ -14343,12 +15152,43 @@
           "entityId": {
             "type": "string"
           },
+          "groupMappings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SamlGroupMapping"
+            },
+            "description": "The groups it decides about."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
           },
           "jitProvisioning": {
             "type": "boolean"
+          },
+          "linkByEmail": {
+            "type": "boolean",
+            "description": "Its word on an email signs in to the member who has it."
+          },
+          "metadataCertificatePem": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metadataUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metadataValidUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Until when its metadata holds. Past it nobody signs in with it."
           },
           "nameIdFormat": {
             "type": "string"
@@ -14367,8 +15207,52 @@
           "wantAssertionsSigned": {
             "type": "boolean"
           },
-          "x509CertPem": {
+          "x509CertsPem": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The certificates it may sign with. A signature by any is accepted."
+          }
+        }
+      },
+      "SamlSigningKeyView": {
+        "type": "object",
+        "required": [
+          "kid",
+          "state",
+          "certificatePem",
+          "createdAt"
+        ],
+        "properties": {
+          "activatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "certificatePem": {
+            "type": "string",
+            "description": "The certificate Service Providers trust."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kid": {
             "type": "string"
+          },
+          "retiredAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string",
+            "description": "`next` (published, signs nothing), `active` (signs), `retiring`\n(published, signs nothing any more) or `retired`."
           }
         }
       },
@@ -14610,6 +15494,14 @@
           "createdAt"
         ],
         "properties": {
+          "activateAfter": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When a `next` key may start to sign."
+          },
           "activatedAt": {
             "type": [
               "string",
@@ -14643,7 +15535,7 @@
           },
           "state": {
             "type": "string",
-            "description": "`active`, `retiring` or `retired`."
+            "description": "`next`, `active`, `retiring` or `retired`."
           }
         }
       },
@@ -14681,7 +15573,7 @@
               "string",
               "null"
             ],
-            "description": "2 to 63 characters of `a-z`, `0-9` and `-`, not starting or ending\nwith `-`. `null` removes the slug."
+            "description": "1 to 255 characters of `A-Z`, `a-z`, `0-9`, `-`, `_` and `.`, starting\nwith a letter, a digit or `_`; not a UUID, nor `master`. Unique\nwhatever the case. `null` removes the slug."
           }
         },
         "additionalProperties": false
@@ -14728,14 +15620,6 @@
         "type": "object",
         "description": "Push delivery (RFC 8935).",
         "properties": {
-          "allowedPrivateHosts": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Host names (exact, lower case) whose endpoints may resolve to\nprivate, loopback or other special-use addresses. Empty: none may —\na receiver cannot point this server at its own network.",
-            "default": []
-          },
           "maxAttempts": {
             "type": "integer",
             "format": "int64",
@@ -14747,14 +15631,6 @@
             "format": "int64",
             "description": "Timeout of one delivery attempt, response included (100 to 60000\nms).",
             "default": 10000
-          },
-          "trustedCertificates": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Extra certificate authorities (PEM) receivers' endpoints may chain\nto, besides the public Web PKI — for receivers behind a private CA.",
-            "default": []
           }
         },
         "additionalProperties": false
@@ -14803,10 +15679,8 @@
               }
             ],
             "default": {
-              "allowedPrivateHosts": [],
               "maxAttempts": 10,
-              "timeoutMs": 10000,
-              "trustedCertificates": []
+              "timeoutMs": 10000
             }
           },
           "subjectFormat": {
@@ -15266,6 +16140,19 @@
             ],
             "description": "`refresh_token`, `client_credentials` or\n`urn:ietf:params:oauth:grant-type:token-exchange`."
           },
+          "otp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The same; read first."
+          },
+          "password": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "redirect_uri": {
             "type": [
               "string",
@@ -15312,6 +16199,20 @@
               "string",
               "null"
             ]
+          },
+          "totp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The one-time code of a user who has a second factor."
+          },
+          "username": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For `grant_type=password`, at a realm's token endpoint: the user's\nname or email, and their password."
           }
         }
       },
@@ -15647,6 +16548,10 @@
           "displayName"
         ],
         "properties": {
+          "allowIdpInitiated": {
+            "type": "boolean",
+            "description": "Accept responses to no request of this server. The user of the browser\nmay then not know who they are signed in as."
+          },
           "displayName": {
             "type": "string"
           },
@@ -15659,8 +16564,33 @@
               "null"
             ]
           },
+          "groupMappings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SamlGroupMapping"
+            },
+            "description": "The groups it decides about at every sign-in, none of which may\nadminister the realm. Other groups it names are ignored."
+          },
           "jitProvisioning": {
             "type": "boolean"
+          },
+          "linkByEmail": {
+            "type": "boolean",
+            "description": "Sign in to the member who has the email it asserts. SAML does not say\nwhether an email was verified: turn it on only for a provider that\nverifies them."
+          },
+          "metadataCertificatePem": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The certificate that signs the metadata. Without it, a change of\ncertificates or address must be signed with one it already uses."
+          },
+          "metadataUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where its metadata is read from, `https` only, now and whenever it is\ndue. `ssoUrl` and `x509CertsPem` come from it."
           },
           "metadataXml": {
             "type": [
@@ -15683,11 +16613,15 @@
           "wantAssertionsSigned": {
             "type": "boolean"
           },
-          "x509CertPem": {
+          "x509CertsPem": {
             "type": [
-              "string",
+              "array",
               "null"
-            ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The certificates it may sign with, one PEM per entry: several while it\nchanges keys. At most 10."
           }
         },
         "additionalProperties": false
@@ -15714,8 +16648,7 @@
       "UserView": {
         "type": "object",
         "required": [
-          "userId",
-          "email"
+          "userId"
         ],
         "properties": {
           "displayName": {
@@ -15725,11 +16658,22 @@
             ]
           },
           "email": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`null` for an account without one."
           },
           "userId": {
             "type": "string",
             "format": "uuid"
+          },
+          "userName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The user's name in the current organization, when it is not the\nemail."
           }
         }
       },
