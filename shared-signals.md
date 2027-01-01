@@ -44,8 +44,10 @@ The ones that matter most:
 |---|---|---|
 | `ssf.defaultSubjects` | `ALL` | `NONE` makes a stream carry nothing until the receiver adds subjects. |
 | `ssf.subjectFormat` | `iss_sub` | `email` for receivers that key accounts by email; `complex` to name the session and the organization too. |
-| `ssf.push.allowedPrivateHosts` | `[]` | A receiver on your own network (the push client refuses private and loopback addresses otherwise). |
-| `ssf.push.trustedCertificates` | `[]` | A receiver whose TLS certificate is issued by a private CA. |
+
+A receiver on your own network, or one whose certificate a private CA
+issued, is allowed in `hekatekey.toml`: see
+[Outbound connections](configuration.md#outbound-connections).
 
 The delivery worker runs inside every `hekatekey serve` process; several
 instances share the work safely. SETs are signed with the transmitter's own
@@ -90,7 +92,10 @@ Owners and admins of an organization (and platform operators):
   `{"status": "paused" | "disabled" | "enabled", "reason": "..."}` — the
   transmitter pausing or disabling a misbehaving receiver's stream. The
   receiver is told with a stream-updated event, sent even though the new
-  status stops the stream.
+  status stops the stream. Only an administrator resumes a stream an
+  administrator stopped: until then the receiver's `POST /ssf/status`
+  answers 403. The receiver can still create another stream; to stop a
+  receiver altogether, revoke its credential.
 
 Platform operators rotate the SET key with
 `POST /admin/ssf/signing-keys/rotate` (list with `GET /admin/ssf/signing-keys`).
@@ -181,7 +186,17 @@ The rest of the API is SSF 1.0 §8.1 as written: `GET /ssf/streams`
 (`?stream_id=` for one, none for all of yours), `PATCH` (change what you
 name), `PUT` (replace everything you supply), `DELETE ?stream_id=`,
 `GET`/`POST /ssf/status` (`enabled`, `paused` — events are held — or
-`disabled` — events are dropped), and `POST /ssf/subjects/add|remove`.
+`disabled` — events are dropped; 403 while an administrator has the
+stream stopped), and `POST /ssf/subjects/add|remove` (409 beyond
+`ssf.maxSubjectsPerStream`).
+
+A removed subject keeps its place in that count, since it says what the stream
+leaves out. A receiver whose subjects come and go for long enough reaches the
+limit: raise `ssf.maxSubjectsPerStream`, or replace the stream with a new one.
+
+A stream an administrator stopped before the version that tells their stops
+from the receiver's counts as stopped by the receiver, who may resume it. Stop
+it again after the upgrade to hold it.
 
 ### 3. Verify the stream
 
@@ -210,7 +225,8 @@ with exponential backoff (2 s, 4 s, 8 s, … up to 10 minutes) until
 ```
 
 The answer is `{"sets": {"<jti>": "<SET>"}, "moreAvailable": true}`. SETs
-you do not acknowledge come back in the next poll. With
+you do not acknowledge come back in the next poll. `ack` and `setErrs`
+together name at most 1000 SETs; more is a `400`. With
 `"returnImmediately": false` an empty poll waits up to
 `ssf.poll.maxWaitSeconds` for a SET.
 
@@ -247,13 +263,13 @@ Hekatekey its endpoint and the `authorization_header` to present.
 
 | Event type | Sent when | Organizations told |
 |---|---|---|
-| CAEP [`session-revoked`](https://openid.net/specs/openid-caep-1_0-final.html#section-3.1) | a user signs out or ends one of their sessions; an owner/admin ends a session or signs a member out; a member is suspended or removed; the password is changed (the other sessions) or reset (all); a platform operator disables the account; the organization is suspended (subject: the organization); a refresh token is reused (the grant is revoked, `initiating_entity: policy`) or revoked by its application (RFC 7009); an access token is revoked together with tokens exchanged from it (a delegation ended); switching organization ends the previous session; a new sign-in at the authorization endpoint (e.g. `prompt=login`) replaces the browser's session; SCIM deactivates, deletes or sets the password of a member; an agent's kill switch or the deletion of its client (subject: the agent) | the session's (or the member's, or the agent's) organization; every organization of the account when it is account-wide |
-| CAEP [`session-established`](https://openid.net/specs/openid-caep-1_0-final.html#section-3.6) | sign-in (with `amr` `["pwd"]`, or `["pwd", "otp", "mfa"]` after a TOTP code), also on the hosted pages of the authorization endpoint; sign-up, accepting an invitation | the session's organization |
-| CAEP [`credential-change`](https://openid.net/specs/openid-caep-1_0-final.html#section-3.3) | password changed, reset or set through SCIM (`password`, `update`); authenticator app enrolled (`app`, `create`) or removed (`app`, `delete`) | every organization of the account |
+| CAEP [`session-revoked`](https://openid.net/specs/openid-caep-1_0-final.html#section-3.1) | a user signs out or ends one of their sessions; an owner/admin ends a session or signs a member out; a member is suspended, removed or leaves; the password is changed (the other sessions) or reset (all); a platform operator disables the account; the organization is suspended, or a realm administrator signs everyone out (subject: the organization); a refresh token is reused (the grant is revoked, `initiating_entity: policy`) or revoked by its application (RFC 7009); an access token is revoked together with tokens exchanged from it (a delegation ended); switching organization ends the previous session; a new sign-in at the authorization endpoint (e.g. `prompt=login`) replaces the browser's session; SCIM deactivates, deletes or sets the password of a member; an agent's kill switch or the deletion of its client (subject: the agent) | the session's (or the member's, or the agent's) organization; every organization of the account when it is account-wide |
+| CAEP [`session-established`](https://openid.net/specs/openid-caep-1_0-final.html#section-3.6) | sign-in (with `amr` `["pwd"]`, or `["pwd", "otp", "mfa"]` after a TOTP code; also with a passkey, on a device, through an identity provider or CIBA), also on the hosted pages of the authorization endpoint; sign-up, accepting an invitation | the session's organization |
+| CAEP [`credential-change`](https://openid.net/specs/openid-caep-1_0-final.html#section-3.3) | password changed, reset or set through SCIM (`password`, `update`); authenticator app enrolled (`app`, `create`) or removed (`app`, `delete`); a passkey added or removed | every organization of the account |
 | CAEP [`assurance-level-change`](https://openid.net/specs/openid-caep-1_0-final.html#section-3.4) | authenticator app enrolled (`NIST-AAL` `nist-aal1` → `nist-aal2`, `increase`) or removed (`decrease`) | every organization of the account |
 | CAEP [`token-claims-change`](https://openid.net/specs/openid-caep-1_0-final.html#section-3.2) | a member's role changes, also by ownership transfer or SCIM (`{"claims": {"role": "admin"}}`) | that organization |
-| RISC [`account-disabled`](https://openid.net/specs/openid-risc-1_0-final.html#section-2.2) | a platform operator disables the account (every organization); an owner/admin suspends the member, or SCIM deactivates it (that organization); an agent's kill switch (subject: the agent) | as said |
-| RISC [`account-enabled`](https://openid.net/specs/openid-risc-1_0-final.html#section-2.3) | the account is re-enabled; the membership is reactivated (also by SCIM) | as said |
+| RISC [`account-disabled`](https://openid.net/specs/openid-risc-1_0-final.html#section-2.2) | a platform operator disables the account (every organization); an owner/admin suspends the member, or SCIM deactivates it (that organization); an agent's kill switch (subject: the agent). An agent stops with its sponsor: the sponsor's active agents get this event and `session-revoked` too | as said |
+| RISC [`account-enabled`](https://openid.net/specs/openid-risc-1_0-final.html#section-2.3) | the account is re-enabled; the membership is reactivated (also by SCIM); so do the active agents the member sponsors | as said |
 | RISC [`account-purged`](https://openid.net/specs/openid-risc-1_0-final.html#section-2.4) | a member is removed from, or leaves, the organization, or SCIM deletes it (with the account, when the organization owned it) — for that organization's receivers the account is gone; an agent's client is deleted (subject: the agent) | that organization |
 | RISC [`identifier-changed`](https://openid.net/specs/openid-risc-1_0-final.html#section-2.6) | the account's email changes (today: through SCIM). The subject names the old email, `new-value` the new one | every organization of the account |
 | SSF `verification` | the receiver asks (`POST /ssf/verify`) | the stream |
@@ -268,6 +284,7 @@ event, shared by every SET (on every stream) about it.
 
 - `iss_sub` (default): `{"format": "iss_sub", "iss": "<issuer>", "sub": "<user id>"}`.
 - `email`: `{"format": "email", "email": "<address at the time of the event>"}`.
+  An account without an email is named as `iss_sub`.
 - `complex`: `{"format": "complex", "user": <iss_sub>, "session": {"format": "opaque", "id": "<session ref>"}, "tenant": {"format": "opaque", "id": "<organization id>"}}`
   — `session` when the event is about one session (it is the session's
   public reference, the same one the session admin API shows — never the
@@ -321,9 +338,11 @@ backlog from before.
 - A receiver only ever gets events about its own organization, and only on
   its own streams; stream ids cannot be probed (404, never 403).
 - The push client verifies the receiver's TLS certificate (no setting turns
-  that off), follows no redirects, uses no proxy, and never connects to a
-  private, loopback, link-local or metadata address unless the operator
-  named that host in `ssf.push.allowedPrivateHosts`.
+  that off), follows no redirects, and never connects to a private, loopback,
+  link-local or metadata address the operator did not allow in
+  `[outbound]` (see
+  [Outbound connections](configuration.md#outbound-connections), also for
+  what a proxy changes).
 - The push `authorization_header` is sealed at rest under the
   key-encryption key and never returned by the API or logged.
 - No SET carries a credential: sessions are named by their public

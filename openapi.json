@@ -10,7 +10,7 @@
       "name": "Apache-2.0",
       "identifier": "Apache-2.0"
     },
-    "version": "0.2.1"
+    "version": "0.8.0"
   },
   "paths": {
     "/.well-known/jwks.json": {
@@ -1440,7 +1440,7 @@
         "tags": [
           "shared-signals"
         ],
-        "summary": "Change a stream's status on the transmitter's side (SSF 1.0 §8.1.5):\nthe receiver is told with a stream-updated event, sent even when the\nnew status stops the stream.",
+        "summary": "Change a stream's status on the transmitter's side (SSF 1.0 §8.1.5):\nthe receiver is told with a stream-updated event, sent even when the\nnew status stops the stream. A stream stopped here is resumed only here.",
         "operationId": "admin_set_stream_status",
         "parameters": [
           {
@@ -2945,6 +2945,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "The settings kept changing meanwhile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -2954,7 +2964,7 @@
         "tags": [
           "settings"
         ],
-        "summary": "Unseal this process with the passphrase chosen at `hekatekey init`.\nEvery instance of a deployment is unsealed separately. Platform\noperators only; attempts are rate limited per client address.",
+        "summary": "Unseal this process with the passphrase chosen at `hekatekey init`.\nEvery instance of a deployment is unsealed separately; one that is\nalready needs no passphrase and answers 204. Platform operators only;\nattempts are rate limited per client address, and made one at a time.",
         "operationId": "unseal",
         "requestBody": {
           "content": {
@@ -2991,7 +3001,7 @@
             }
           },
           "429": {
-            "description": "Too many attempts from this address",
+            "description": "Too many attempts from this address, or another one is under way",
             "content": {
               "application/json": {
                 "schema": {
@@ -3181,6 +3191,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "interaction",
+            "in": "query",
+            "description": "The sign-in that led here",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -3214,6 +3234,16 @@
             "in": "path",
             "description": "The request",
             "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "interaction",
+            "in": "query",
+            "description": "The sign-in that led here",
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -3346,7 +3376,7 @@
             }
           },
           "403": {
-            "description": "A stronger sign-in is needed (step-up), or a token issued to an application",
+            "description": "With the code `sign_in_again`: a stronger or a new sign-in is needed, for which `approveUrl` asks. Or a token issued to an application",
             "content": {
               "application/json": {
                 "schema": {
@@ -3457,6 +3487,92 @@
           },
           "404": {
             "description": "Unknown organization or disabled/unknown provider",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "tags": [
+          "broker"
+        ],
+        "summary": "[`broker_callback`] for a provider whose answer is a form that its page\nposts (`response_mode=form_post`: Apple). The browser goes on by a\nredirect, which carries the cookies a cross-site `POST` does not.",
+        "operationId": "broker_callback_form",
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "description": "Organization UUID or slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "alias",
+            "in": "path",
+            "description": "Identity provider alias",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "code, state, error, user",
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "303": {
+            "description": "Signed in and redirected to target or OAuth interaction"
+          },
+          "400": {
+            "description": "Invalid/replayed state, token exchange or ID token error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account linking or JIT provisioning refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown organization or disabled/unknown provider",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "The provider answers with a redirect",
             "content": {
               "application/json": {
                 "schema": {
@@ -3606,7 +3722,7 @@
             }
           },
           "403": {
-            "description": "The account belongs to no organization",
+            "description": "The account belongs to no organization; with the code `sign_in_again` the sign-in was ended while it was made",
             "content": {
               "application/json": {
                 "schema": {
@@ -3725,7 +3841,7 @@
         "tags": [
           "auth"
         ],
-        "summary": "Replace every backup code with a new set, shown only here. Needs the\ncurrent password or a current code.",
+        "summary": "Replace every backup code with a new set, shown only here. Requires a\ncurrent TOTP code or unused backup code (not a password alone).",
         "operationId": "regenerate_backup_codes",
         "requestBody": {
           "content": {
@@ -3749,7 +3865,7 @@
             }
           },
           "400": {
-            "description": "MFA is off, or neither a password nor a code was given",
+            "description": "MFA is off, or a current TOTP or backup code was not given",
             "content": {
               "application/json": {
                 "schema": {
@@ -3759,7 +3875,17 @@
             }
           },
           "401": {
-            "description": "Wrong password or code",
+            "description": "Wrong code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in through an identity provider, which does not decide the account's second factor",
             "content": {
               "application/json": {
                 "schema": {
@@ -3829,6 +3955,16 @@
               }
             }
           },
+          "403": {
+            "description": "Signed in through an identity provider, which does not decide the account's second factor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "No enrollment in progress",
             "content": {
@@ -3857,7 +3993,7 @@
         "tags": [
           "auth"
         ],
-        "summary": "Turn MFA off. Needs the current password or a current code.",
+        "summary": "Turn MFA off. When MFA is active, requires a current TOTP code or unused\nbackup code (not a password alone).",
         "operationId": "disable_mfa",
         "requestBody": {
           "content": {
@@ -3874,7 +4010,7 @@
             "description": "MFA is off; the secret and backup codes are deleted"
           },
           "400": {
-            "description": "Neither a password nor a code was given",
+            "description": "A current TOTP or backup code is required when MFA is active",
             "content": {
               "application/json": {
                 "schema": {
@@ -3885,6 +4021,16 @@
           },
           "401": {
             "description": "Wrong password or code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in through an identity provider, which does not decide the account's second factor",
             "content": {
               "application/json": {
                 "schema": {
@@ -3964,6 +4110,16 @@
               }
             }
           },
+          "403": {
+            "description": "Signed in through an identity provider, which does not decide the account's second factor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Too many failed attempts",
             "content": {
@@ -4026,7 +4182,7 @@
             }
           },
           "403": {
-            "description": "Cross-site, or the account no longer belongs to any organization",
+            "description": "Cross-site, or the account no longer belongs to any organization; with the code `sign_in_again` the sign-in has ended",
             "content": {
               "application/json": {
                 "schema": {
@@ -4051,6 +4207,40 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/auth/mfa/webauthn/start": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Start a WebAuthn assertion against the account named by an MFA challenge.",
+        "operationId": "start_webauthn_mfa",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaChallengeToken"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "WebAuthn request options",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyLoginStartResponse"
                 }
               }
             }
@@ -4155,7 +4345,7 @@
             }
           },
           "403": {
-            "description": "Cross-site request, disabled account, or account has no active organization",
+            "description": "Cross-site request, disabled account, or account has no active organization; with the code `sign_in_again` the sign-in was ended while it was made",
             "content": {
               "application/json": {
                 "schema": {
@@ -4195,7 +4385,7 @@
         "tags": [
           "auth"
         ],
-        "summary": "Start a passwordless passkey sign-in ceremony.",
+        "summary": "Start a passwordless passkey sign-in ceremony. Nobody is identified yet, so\nthe answer is the same for everyone and lists no credential, as in Keycloak\n(`WebAuthnAuthenticator.java:125`).",
         "operationId": "login_passkey_start",
         "requestBody": {
           "content": {
@@ -4311,6 +4501,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Not a direct sign-in, or with the code `sign_in_again` its sign-ins were ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -4364,7 +4564,7 @@
             }
           },
           "403": {
-            "description": "Not a recent, direct sign-in",
+            "description": "Not a direct sign-in, or with the code `sign_in_again` not a recent one",
             "content": {
               "application/json": {
                 "schema": {
@@ -4410,7 +4610,7 @@
             }
           },
           "403": {
-            "description": "Not a recent, direct sign-in",
+            "description": "Not a direct sign-in, or with the code `sign_in_again` not a recent one",
             "content": {
               "application/json": {
                 "schema": {
@@ -4474,7 +4674,7 @@
             }
           },
           "403": {
-            "description": "Called with an API key, or cross-site",
+            "description": "Called with an API key, or cross-site, or signed in through an identity provider that does not keep the password",
             "content": {
               "application/json": {
                 "schema": {
@@ -4736,6 +4936,148 @@
           },
           "403": {
             "description": "The name is kept in the organization's directory",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/profile/phone/send-code": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Send a one-time verification code via SMS, WhatsApp, or Telegram to prove\nownership of a phone number before marking `phoneNumberVerified = true` on\nthe caller's OIDC profile. Requires a direct (non-federated,\nnon-impersonated) session and re-authentication (`currentPassword` for\npassword accounts, or authentication within 5 minutes for passwordless\naccounts).",
+        "operationId": "send_phone_verification_code",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneVerifySendRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Verification code sent (or non-enumerating dummy response if number is already claimed)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneVerifySendResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unsupported channel or invalid E.164 phone number",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in or invalid currentPassword",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Federated/impersonated session, disabled account, or stale passwordless session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/profile/phone/verify-code": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Confirm a phone verification code sent by `POST /auth/profile/phone/send-code`.\nConsumes the verification token atomically (`jwt_replay`) and sets\n`phoneNumber` + `phoneNumberVerified = true` on the signed-in user's profile.",
+        "operationId": "verify_phone_verification_code",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneVerifyConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Phone number verified and saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid, expired, or already-used token or wrong code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Phone number is already verified on another account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many verification attempts",
             "content": {
               "application/json": {
                 "schema": {
@@ -5163,6 +5505,26 @@
               }
             }
           },
+          "409": {
+            "description": "Too many replaced keys still verify tokens",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this address, or another key rotation is under way",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
             "description": "The server is sealed",
             "content": {
@@ -5279,7 +5641,17 @@
             }
           },
           "403": {
-            "description": "Not a member of that organization",
+            "description": "Not a member of that organization; with the code `sign_in_again` the session is too old or its sign-ins were ended: accepted after signing in again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account is locked in that organization after too many failed sign-ins",
             "content": {
               "application/json": {
                 "schema": {
@@ -5538,6 +5910,144 @@
         ]
       }
     },
+    "/interaction/{id}/mfa/otp/send": {
+      "post": {
+        "tags": [
+          "oauth"
+        ],
+        "summary": "Send a second-factor one-time code over an eligible channel (`email`, `sms`, `whatsapp`, `telegram`).",
+        "operationId": "post_mfa_otp_send",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The interaction id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "{csrf, channel: \"email\"|\"sms\"|\"whatsapp\"|\"telegram\"}",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated MFA state with `otpPending`"
+          },
+          "400": {
+            "description": "Channel not eligible, expired challenge, or bad CSRF"
+          },
+          "429": {
+            "description": "Too many attempts"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/interaction/{id}/otp/send": {
+      "post": {
+        "tags": [
+          "oauth"
+        ],
+        "summary": "Send a passwordless one-time login code over `email`, `sms`, `whatsapp`, or `telegram`.",
+        "operationId": "post_otp_send",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The interaction id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "{csrf, channel: \"email\"|\"sms\"|\"whatsapp\"|\"telegram\", identifier}",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Anti-enumerating OTP challenge response (`step: \"otp_verify\"`, redacted recipient)"
+          },
+          "400": {
+            "description": "Unsupported channel, invalid identifier, or bad CSRF"
+          },
+          "429": {
+            "description": "Too many attempts"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/interaction/{id}/otp/verify": {
+      "post": {
+        "tags": [
+          "oauth"
+        ],
+        "summary": "Verify a passwordless login one-time code and advance the interaction.",
+        "operationId": "post_otp_verify",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The interaction id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "{csrf, code}",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The new state (as GET)"
+          },
+          "400": {
+            "description": "Invalid, expired, or exhausted code"
+          },
+          "429": {
+            "description": "Too many attempts"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/interaction/{id}/{step}": {
       "post": {
         "tags": [
@@ -5643,7 +6153,7 @@
         "tags": [
           "organizations"
         ],
-        "summary": "Accept an invitation and sign in to its organization: as the signed-in\nuser (whose email must match), with the existing account's password, or\nby creating the account with a new password. An existing account with MFA\njoins and is answered 202 with a challenge, as `POST /auth/login` does.",
+        "summary": "Accept an invitation and sign in to its organization: as the signed-in\nuser (whose email must match), with the existing account's password, or\nby creating the account with a new password. An existing account with MFA\njoins and is answered 202 with a challenge, as `POST /auth/login` does.\nAccepting does not verify the email: whoever invites also gets the token,\nso it says nothing about who reads that address.",
         "operationId": "accept_invitation",
         "parameters": [
           {
@@ -5708,7 +6218,7 @@
             }
           },
           "403": {
-            "description": "Signed in as a different email, or the existing account is disabled",
+            "description": "Signed in as a different email, or the existing account is disabled; with the code `joined_action_required`, joined, and the organization asks for something before the first sign-in to it; with the code `sign_in_again` the sign-in has ended: the invitation is still valid, and is accepted after another one",
             "content": {
               "application/json": {
                 "schema": {
@@ -5834,7 +6344,7 @@
         "summary": "Submit the required action's form.",
         "operationId": "action_submit",
         "requestBody": {
-          "description": "interaction, csrf, the action's fields, or cancel-aia",
+          "description": "interaction, csrf, execution (the alias of the action), its fields, or cancel-aia",
           "content": {
             "application/x-www-form-urlencoded": {
               "schema": {
@@ -5857,6 +6367,219 @@
           },
           "303": {
             "description": "To the client, or back to the form with an error"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/login/broker-confirm-link": {
+      "get": {
+        "tags": [
+          "oauth"
+        ],
+        "summary": "First broker login: render the Confirm Account Link form (`idp-confirm-link`).",
+        "operationId": "confirm_link_page",
+        "parameters": [
+          {
+            "name": "interaction",
+            "in": "query",
+            "description": "The interaction id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The confirm account link form",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "tags": [
+          "oauth"
+        ],
+        "summary": "First broker login: verify existing account password (and MFA if enrolled)\nbefore linking the federated identity and completing sign-in.",
+        "operationId": "confirm_link_submit",
+        "requestBody": {
+          "description": "interaction, csrf, password, optional code (MFA)",
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "303": {
+            "description": "To the next step, or back to the form with an error"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/login/broker-review": {
+      "get": {
+        "tags": [
+          "oauth"
+        ],
+        "summary": "First broker login: render the Review Profile form (`idp-review-profile`).",
+        "operationId": "review_page",
+        "parameters": [
+          {
+            "name": "interaction",
+            "in": "query",
+            "description": "The interaction id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The profile review form",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "tags": [
+          "oauth"
+        ],
+        "summary": "First broker login: submit reviewed profile fields and complete sign-in.",
+        "operationId": "review_submit",
+        "requestBody": {
+          "description": "interaction, csrf, email, firstName, lastName, username",
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "303": {
+            "description": "To the next step, or back to the form with an error"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/login/broker-verify-link": {
+      "get": {
+        "tags": [
+          "oauth"
+        ],
+        "summary": "First broker login: display the email account-link confirmation page\n(`idp-email-verification` / `IdpVerifyAccountLink`).",
+        "operationId": "verify_link_page",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "description": "The signed single-use account-link verification token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirmation page",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid, expired, or ineligible token",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "tags": [
+          "oauth"
+        ],
+        "summary": "First broker login: atomically consume an `IdpVerifyAccountLink` action\ntoken, link the external identity (replacing any prior link when confirmed),\nand resume the matching browser interaction (or render a standalone\nconfirmation without minting a session).",
+        "operationId": "verify_link_submit",
+        "requestBody": {
+          "description": "token, optional confirm_override",
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Account linked (no standalone session issued)",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "303": {
+            "description": "Resumes the active OAuth interaction with the linked federated session"
+          },
+          "400": {
+            "description": "Invalid, expired, replayed, or unconfirmed override token",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -5979,6 +6702,240 @@
         "responses": {
           "303": {
             "description": "To the next step"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/login/register": {
+      "get": {
+        "tags": [
+          "oauth"
+        ],
+        "summary": "The self-registration page of an authorization started with `prompt=create`.",
+        "operationId": "register_page",
+        "parameters": [
+          {
+            "name": "interaction",
+            "in": "query",
+            "description": "The interaction id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "tags": [
+          "oauth"
+        ],
+        "summary": "Create an account through the realm's self-registration flow.",
+        "operationId": "register_submit",
+        "requestBody": {
+          "description": "interaction, csrf, email, password, and optionally username and names",
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "303": {
+            "description": "To the next authorization step, or back to the form"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/login/reset-password": {
+      "get": {
+        "tags": [
+          "oauth"
+        ],
+        "operationId": "reset_password_page",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "description": "A reset token, or none to ask for a link",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "interaction",
+            "in": "query",
+            "description": "The interaction id",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "`en` or `pt-BR`",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "tags": [
+          "oauth"
+        ],
+        "operationId": "reset_password_submit",
+        "requestBody": {
+          "description": "Optional interaction and csrf, and either name to ask for a link or token, password and password_confirm to set one",
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The page",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "303": {
+            "description": "Back to sign in"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/login/update-email": {
+      "get": {
+        "tags": [
+          "oauth"
+        ],
+        "operationId": "page",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "description": "The single-use confirmation token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirmation page",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid, expired or used token",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "tags": [
+          "oauth"
+        ],
+        "operationId": "confirm",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Email updated",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid, expired or used token",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -6383,6 +7340,95 @@
         }
       }
     },
+    "/oauth/login/otp": {
+      "get": {
+        "tags": [
+          "oauth"
+        ],
+        "summary": "Hosted passwordless one-time code sign-in page (`GET /oauth/login/otp`).",
+        "operationId": "otp_login_page",
+        "parameters": [
+          {
+            "name": "interaction",
+            "in": "query",
+            "description": "The interaction id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The OTP login page",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "tags": [
+          "oauth"
+        ],
+        "summary": "Request a passwordless one-time code from the hosted page (`POST /oauth/login/otp`).",
+        "operationId": "otp_login_send",
+        "requestBody": {
+          "description": "interaction, csrf, channel, identifier",
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "303": {
+            "description": "To the OTP code verification view, or back with an error"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/oauth/login/otp/verify": {
+      "post": {
+        "tags": [
+          "oauth"
+        ],
+        "summary": "Verify a passwordless one-time code from the hosted page (`POST /oauth/login/otp/verify`).",
+        "operationId": "otp_login_verify",
+        "requestBody": {
+          "description": "interaction, csrf, code",
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "303": {
+            "description": "To the next OIDC step, or back with an error"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/oauth/logout": {
       "get": {
         "tags": [
@@ -6519,6 +7565,34 @@
           },
           "400": {
             "description": "Expired or not this browser's request"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/oauth/mfa/otp/send": {
+      "post": {
+        "tags": [
+          "oauth"
+        ],
+        "summary": "Request a second-factor OTP code from the hosted MFA page (`POST /oauth/mfa/otp/send`).",
+        "operationId": "mfa_otp_send",
+        "requestBody": {
+          "description": "interaction, csrf, channel",
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "303": {
+            "description": "Back to /login/mfa with OTP pending or error"
           }
         },
         "security": [
@@ -7115,6 +8189,26 @@
           },
           "400": {
             "description": "Invalid name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The session is for one organization only; with the code `sign_in_again` the session is too old or its sign-ins were ended: accepted after signing in again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account is locked after failed sign-in attempts",
             "content": {
               "application/json": {
                 "schema": {
@@ -8016,7 +9110,7 @@
         "tags": [
           "organizations"
         ],
-        "summary": "Invite someone by email. The response carries the redemption token.",
+        "summary": "Invite someone by email. The response carries the redemption token, for\nwhoever invites to hand over when this server sends no email.",
         "operationId": "create_invitation",
         "requestBody": {
           "content": {
@@ -9090,7 +10184,7 @@
             "description": "Transferred"
           },
           "400": {
-            "description": "The target is not an active member",
+            "description": "The target is not another active member who can act",
             "content": {
               "application/json": {
                 "schema": {
@@ -9846,7 +10940,7 @@
         "tags": [
           "shared-signals"
         ],
-        "summary": "Change a stream's status at the receiver's request (SSF 1.0 §8.1.2.2):\n`paused` holds events, `disabled` drops them, `enabled` resumes.",
+        "summary": "Change a stream's status at the receiver's request (SSF 1.0 §8.1.2.2):\n`paused` holds events, `disabled` drops them, `enabled` resumes. While\nan administrator has the stream paused or disabled, 403.",
         "operationId": "update_status",
         "requestBody": {
           "description": "{stream_id, status, reason}",
@@ -9891,7 +10985,7 @@
             }
           },
           "403": {
-            "description": "Lacks ssf.manage",
+            "description": "Lacks ssf.manage, or an administrator stopped the stream",
             "content": {
               "application/json": {
                 "schema": {
@@ -10351,6 +11445,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "The stream names as many subjects as allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -10416,6 +11520,16 @@
           },
           "404": {
             "description": "No such stream for this receiver",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The stream names as many subjects as allowed",
             "content": {
               "application/json": {
                 "schema": {
@@ -11461,7 +12575,7 @@
               "string",
               "null"
             ],
-            "description": "For whom it may act through token exchange: `none`, `sponsor`\n(default) or `members`."
+            "description": "For whom it may act through token exchange: `none`, `sponsor`\n(default) or `members` (owners and admins only)."
           },
           "name": {
             "type": "string"
@@ -11478,7 +12592,7 @@
             "items": {
               "type": "string"
             },
-            "description": "The most any of its tokens may carry; each in the scope catalog."
+            "description": "The most any of its tokens may carry; each in the scope catalog and,\nunless an owner or admin registers it, among the caller's role's."
           },
           "sponsorUserId": {
             "type": [
@@ -11486,7 +12600,7 @@
               "null"
             ],
             "format": "uuid",
-            "description": "The member accountable for the agent. Default: the caller."
+            "description": "The member accountable for the agent, whose role limits its scopes\nunless it is owner or admin. Default: the caller."
           }
         },
         "additionalProperties": false
@@ -11571,7 +12685,7 @@
           },
           "providerPreset": {
             "type": "string",
-            "description": "`google`, `github`, `microsoft`, `apple`, or `generic_oidc`."
+            "description": "`google`, `github`, `microsoft`, `apple`, `facebook`, `linkedin`, `gitlab`,\n`x`, `bitbucket`, `paypal`, `openshift`, `stack_overflow`, `amazon`,\n`tiktok`, `discord`, `govbr`, `slack`, `mercadolivre`,\n`generic_oidc` or `generic_oauth2`."
           },
           "scopes": {
             "type": [
@@ -11581,6 +12695,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "settings": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/IdentityProviderSettings"
+              }
+            ]
           },
           "tokenEndpoint": {
             "type": [
@@ -11594,7 +12718,8 @@
               "null"
             ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "CreateInvitationRequest": {
         "type": "object",
@@ -11732,6 +12857,17 @@
               "string",
               "null"
             ]
+          },
+          "principalAttribute": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The attribute, unless `principalType` is `subject`."
+          },
+          "principalType": {
+            "$ref": "#/components/schemas/SamlPrincipalType",
+            "description": "What tells its users apart. An attribute must be one that never\nchanges, that no two users share and that they cannot edit."
           },
           "ssoUrl": {
             "type": [
@@ -12196,7 +13332,7 @@
             "items": {
               "type": "string"
             },
-            "description": "JWS algorithms accepted on DPoP proofs, advertised as\n`dpop_signing_alg_values_supported`. Asymmetric only: RSA\n(`RS*`, `PS*`), `ES256`, `ES384`, `EdDSA`, `ML-DSA-65`, `ML-DSA-87`.",
+            "description": "JWS algorithms accepted on DPoP proofs, advertised as\n`dpop_signing_alg_values_supported`. Asymmetric only: RSA\n(`RS*`, `PS*`), `ES256`, `ES384`, `ES512`, `EdDSA`, `ML-DSA-65`,\n`ML-DSA-87`.",
             "default": [
               "RS256",
               "RS384",
@@ -12206,6 +13342,7 @@
               "PS512",
               "ES256",
               "ES384",
+              "ES512",
               "EdDSA",
               "ML-DSA-65",
               "ML-DSA-87"
@@ -12221,6 +13358,13 @@
           "error"
         ],
         "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What a client can act on. `sign_in_again` (403): the user is signed in,\nbut this needs a new sign-in, after which the same request is accepted.\n`joined_action_required` (403): the user joined the organization, which\nasks something of them before the first sign-in to it."
+          },
           "error": {
             "type": "string"
           }
@@ -12401,6 +13545,7 @@
                 "PS512",
                 "ES256",
                 "ES384",
+                "ES512",
                 "EdDSA",
                 "ML-DSA-65",
                 "ML-DSA-87"
@@ -12652,6 +13797,7 @@
               "defaultSubjects": "ALL",
               "enabled": false,
               "maxStreamsPerReceiver": 5,
+              "maxSubjectsPerStream": 10000,
               "minVerificationIntervalSeconds": 10,
               "poll": {
                 "maxEvents": 100,
@@ -12733,6 +13879,7 @@
               "clockLeewaySeconds": 30,
               "keyAdminOrg": null,
               "keyRetireGraceSeconds": 90,
+              "pqcOnly": false,
               "refreshAbsoluteLifetimeSeconds": 2592000,
               "refreshIdleTimeoutSeconds": 1209600,
               "responseSigningAlgorithm": "ML-DSA-65",
@@ -12797,6 +13944,241 @@
           }
         }
       },
+      "IdentityProviderClaimFilter": {
+        "type": "object",
+        "description": "Only users with this claim; `value` is a regular expression for the whole\nof it.",
+        "required": [
+          "name",
+          "value"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "IdentityProviderClaimNames": {
+        "type": "object",
+        "description": "Generic OAuth 2.0: the claims, or paths (`profile.email`), that describe\nthe user.",
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "familyName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "givenName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subject": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "username": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "IdentityProviderSettings": {
+        "type": "object",
+        "description": "What sets a provider apart beyond its endpoints. A setting that the\nprovider's kind does not have is refused.",
+        "properties": {
+          "apiUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "GitHub: the address of an installation's API."
+          },
+          "baseUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "GitHub, GitLab and OpenShift: an installation's address."
+          },
+          "claimFilter": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/IdentityProviderClaimFilter"
+              }
+            ]
+          },
+          "claims": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/IdentityProviderClaimNames"
+              }
+            ]
+          },
+          "clientAssertionAlg": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`client_secret_jwt`: `HS256`, `HS384` or `HS512`."
+          },
+          "clientAssertionAudience": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The token endpoint when absent."
+          },
+          "clientAuth": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`client_secret_post`, `client_secret_basic`,\n`client_secret_basic_unencoded` or `client_secret_jwt`."
+          },
+          "confirmsEmails": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "GitHub and GitLab: the installation confirms its users' emails, so\nthat one it marks verified counts as such."
+          },
+          "defaultProvider": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Sign-in goes straight to this provider."
+          },
+          "grantReadToken": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Give the users this provider creates the role that reads them."
+          },
+          "hideOnLogin": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "hostedDomain": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Google: Workspace domains, comma-separated, or `*` for any."
+          },
+          "keyId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "offlineAccess": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Google: ask for a refresh token."
+          },
+          "profileFields": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Facebook: more fields of the profile, comma-separated."
+          },
+          "requestKey": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stack Overflow: the application's request key."
+          },
+          "sandbox": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "PayPal and Gov.br: sandbox / staging environment."
+          },
+          "shareRefreshToken": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Those applications get the refresh token too."
+          },
+          "storeTokens": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Keep the tokens the provider issues, for applications to read."
+          },
+          "teamId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Apple: with `keyId`, the client secret is the key's `.p8` file."
+          },
+          "tenantId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Microsoft: a directory's id or domain, `common`, `organizations` or\n`consumers`."
+          },
+          "tokenReaders": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The applications that may read them, by `clientId`. None unless named."
+          },
+          "updateProfileOnFirstLogin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "First-broker-login profile review mode: `off`, `missing`, or `on`."
+          }
+        },
+        "additionalProperties": false
+      },
       "IdentityProviderView": {
         "type": "object",
         "description": "An upstream Identity Provider as returned by the API — never exposes the\n`clientSecret`.",
@@ -12815,6 +14197,7 @@
           "enabled",
           "jitProvisioning",
           "linkByVerifiedEmail",
+          "settings",
           "createdAt",
           "updatedAt"
         ],
@@ -12866,13 +14249,16 @@
           },
           "providerPreset": {
             "type": "string",
-            "description": "`google`, `github`, `microsoft`, `apple`, or `generic_oidc`."
+            "description": "`google`, `github`, `microsoft`, `apple`, `facebook`, `linkedin`, `gitlab`,\n`x`, `bitbucket`, `paypal`, `openshift`, `stack_overflow`, `amazon`,\n`tiktok`, `discord`, `govbr`, `slack`, `mercadolivre`,\n`generic_oidc` or `generic_oauth2`."
           },
           "scopes": {
             "type": "array",
             "items": {
               "type": "string"
             }
+          },
+          "settings": {
+            "$ref": "#/components/schemas/IdentityProviderSettings"
           },
           "tokenEndpoint": {
             "type": "string"
@@ -13368,7 +14754,7 @@
           },
           "skipConfirmationWithIdTokenHint": {
             "type": "boolean",
-            "description": "Sign out without asking when the request carries a valid\n`id_token_hint` naming the browser's current session and user.\nOtherwise (and by default) the user always confirms.",
+            "description": "Sign out without asking when the request carries a valid\n`id_token_hint` naming the browser's current session and user, which\na Keycloak realm's endpoint always does. Otherwise (and by default)\nthe user always confirms.",
             "default": false
           }
         },
@@ -13525,11 +14911,22 @@
             "items": {
               "type": "string"
             },
-            "description": "What `POST /auth/mfa/verify` accepts: `totp`, `backup_code`."
+            "description": "What `POST /auth/mfa/verify` accepts: `totp`, `backup_code`, `webauthn`."
           },
           "mfaRequired": {
             "type": "boolean",
             "description": "Always `true`: the password was right, a second factor is needed."
+          }
+        }
+      },
+      "MfaChallengeToken": {
+        "type": "object",
+        "required": [
+          "challengeToken"
+        ],
+        "properties": {
+          "challengeToken": {
+            "type": "string"
           }
         }
       },
@@ -13604,7 +15001,7 @@
           "backupCodesRemaining": {
             "type": "integer",
             "format": "int32",
-            "description": "Unused backup codes left (zero when MFA is off).",
+            "description": "Unused backup codes left. With MFA off, those imported beside a passkey.",
             "minimum": 0
           },
           "enabled": {
@@ -13637,8 +15034,7 @@
         "type": "object",
         "description": "Deliberately not `Debug`: it carries a live credential.",
         "required": [
-          "challengeToken",
-          "code"
+          "challengeToken"
         ],
         "properties": {
           "challengeToken": {
@@ -13647,6 +15043,17 @@
           "code": {
             "type": "string",
             "description": "A 6-digit code from the authenticator app, or an unused backup code."
+          },
+          "webauthn": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WebAuthnMfaAssertion",
+                "description": "A WebAuthn assertion instead of a code."
+              }
+            ]
           }
         }
       },
@@ -13968,6 +15375,14 @@
             "description": "How often a device may ask for its tokens (1 to 60 seconds).",
             "default": null
           },
+          "editUsernameAllowed": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether a member may change their own user name through self-service\nprofile endpoints (default `false`; Keycloak's `editUsernameAllowed`).",
+            "default": null
+          },
           "fapiProfile": {
             "oneOf": [
               {
@@ -14054,6 +15469,14 @@
             "description": "Password rules of this organization, on top of the deployment's\n`passwordPolicy`, in Keycloak's syntax: `length(12) and digits(1)`\n(see docs/configuration.md).",
             "default": null
           },
+          "registrationAllowed": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether people may create their own account in this organization\nthrough its hosted registration page (default `false`; Keycloak's\n`registrationAllowed`).",
+            "default": null
+          },
           "registrationEmailAsUsername": {
             "type": [
               "boolean",
@@ -14068,6 +15491,14 @@
               "null"
             ],
             "description": "Who may register clients into this organization through\n`POST /oauth/register`: `open`, `initial-access-token` or\n`disabled`.",
+            "default": null
+          },
+          "resetPasswordAllowed": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether a member may ask for a password reset link by themselves\n(default `true`; Keycloak's `resetPasswordAllowed`). An administrator\nmay still send one.",
             "default": null
           },
           "responseSigningAlgorithm": {
@@ -14127,6 +15558,14 @@
             ],
             "format": "int64",
             "description": "How long a link in an email the user asked for is good (60 to 86400\nseconds).",
+            "default": null
+          },
+          "verifyEmail": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether members with an unverified account email must verify it before\nsigning in to this organization (default `false`; Keycloak's\n`verifyEmail`).",
             "default": null
           }
         },
@@ -14283,14 +15722,6 @@
       "PasskeyLoginStartRequest": {
         "type": "object",
         "properties": {
-          "email": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Optional account email for non-discoverable passkeys. Omit for\ndiscoverable (usernameless) passkey sign-in.",
-            "default": null
-          },
           "organizationId": {
             "type": [
               "string",
@@ -14379,7 +15810,7 @@
               "boolean",
               "null"
             ],
-            "description": "Request a discoverable (resident) credential from the authenticator.\nDefaults to `false` (`residentKey: \"preferred\"`).",
+            "description": "Request a discoverable (resident) credential from the authenticator.\nDefaults to `true`, as Keycloak's passwordless policy: only such a\npasskey can sign in. `false` asks for `residentKey: \"preferred\"`.",
             "default": null
           }
         }
@@ -14607,7 +16038,82 @@
           },
           "stepUpRequired": {
             "type": "boolean",
-            "description": "Whether approving needs a stronger sign-in than this session's (use\n`approveUrl` in a browser then)."
+            "description": "Whether approving needs a stronger or a newer sign-in than this\nsession's (use `approveUrl` in a browser then)."
+          }
+        }
+      },
+      "PhoneVerifyConfirmRequest": {
+        "type": "object",
+        "description": "Request body for `POST /auth/profile/phone/verify-code`.",
+        "required": [
+          "verificationToken",
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The 6-digit one-time passcode delivered over SMS, WhatsApp, or Telegram."
+          },
+          "verificationToken": {
+            "type": "string",
+            "description": "Token returned by `POST /auth/profile/phone/send-code`."
+          }
+        },
+        "additionalProperties": false
+      },
+      "PhoneVerifySendRequest": {
+        "type": "object",
+        "description": "Request body for `POST /auth/profile/phone/send-code`.\n\nDeliberately implements a redacted `Debug` because it may carry\n`current_password`.",
+        "required": [
+          "channel",
+          "phoneNumber"
+        ],
+        "properties": {
+          "channel": {
+            "type": "string",
+            "description": "Delivery channel: `\"sms\"`, `\"whatsapp\"`, or `\"telegram\"`."
+          },
+          "currentPassword": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Account's current password (required when the account has a local\npassword; passwordless accounts instead require a fresh direct session\nauthenticated within the last 5 minutes)."
+          },
+          "phoneNumber": {
+            "type": "string",
+            "description": "Phone number in E.164 format (e.g. `\"+5511999991234\"`)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "PhoneVerifySendResponse": {
+        "type": "object",
+        "description": "Response body for `POST /auth/profile/phone/send-code`.",
+        "required": [
+          "verificationToken",
+          "channel",
+          "phoneNumber",
+          "expiresIn"
+        ],
+        "properties": {
+          "channel": {
+            "type": "string",
+            "description": "Channel used to deliver the verification code."
+          },
+          "expiresIn": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Token lifetime in seconds.",
+            "minimum": 0
+          },
+          "phoneNumber": {
+            "type": "string",
+            "description": "Redacted recipient phone number."
+          },
+          "verificationToken": {
+            "type": "string",
+            "description": "Signed single-use verification token to submit alongside the 6-digit code."
           }
         }
       },
@@ -15111,6 +16617,15 @@
         },
         "additionalProperties": false
       },
+      "SamlPrincipalType": {
+        "type": "string",
+        "description": "Where an assertion says which user it is about.",
+        "enum": [
+          "subject",
+          "attribute",
+          "friendly_attribute"
+        ]
+      },
       "SamlProviderView": {
         "type": "object",
         "required": [
@@ -15128,6 +16643,7 @@
           "linkByEmail",
           "allowIdpInitiated",
           "groupMappings",
+          "principalType",
           "createdAt",
           "updatedAt"
         ],
@@ -15196,6 +16712,16 @@
           "organizationId": {
             "type": "string",
             "format": "uuid"
+          },
+          "principalAttribute": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "principalType": {
+            "$ref": "#/components/schemas/SamlPrincipalType",
+            "description": "What tells its users apart."
           },
           "ssoUrl": {
             "type": "string"
@@ -15610,7 +17136,7 @@
           "maxWaitSeconds": {
             "type": "integer",
             "format": "int64",
-            "description": "How long a poll with `returnImmediately: false` waits for a SET\n(0 to 60 seconds).",
+            "description": "How long a poll with `returnImmediately: false` waits for a SET\n(0 to 25 seconds).",
             "default": 20
           }
         },
@@ -15654,6 +17180,12 @@
             "format": "int64",
             "description": "Streams one receiver credential may create (1 to 100); beyond, 409.",
             "default": 5
+          },
+          "maxSubjectsPerStream": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Subjects one stream may name, added and removed ones together (1 to\n100000); beyond, 409.",
+            "default": 10000
           },
           "minVerificationIntervalSeconds": {
             "type": "integer",
@@ -16086,6 +17618,20 @@
             ],
             "description": "RFC 9396 §6.2: a JSON array narrowing the granted authorization\ndetails (authorization code, device code, CIBA and refresh token\ngrants, and token exchange)."
           },
+          "claim_token": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "UMA 2.0 pushed claims or verified ID token (`claim_token_format` required)."
+          },
+          "claim_token_format": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "UMA 2.0 claim token format (`urn:ietf:params:oauth:token-type:jwt` or\n`https://openid.net/specs/openid-connect-core-1_0.html#IDToken`)."
+          },
           "client_assertion": {
             "type": [
               "string",
@@ -16153,6 +17699,27 @@
               "null"
             ]
           },
+          "pct": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "UMA 2.0 Persisted Claims Token returned by an earlier grant with `claim_token`."
+          },
+          "permission_resource_format": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "UMA 2.0: `id` (default) or `uri` for resolving `permission` resource identifiers."
+          },
+          "permission_resource_matching_uri": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "UMA 2.0: `true` enables wildcard/template URI matching when `permission_resource_format=uri`."
+          },
           "redirect_uri": {
             "type": [
               "string",
@@ -16180,6 +17747,34 @@
               "null"
             ]
           },
+          "response_include_resource_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "UMA 2.0: `true` (default) or `false` to control `rsname` inclusion in permissions."
+          },
+          "response_mode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "UMA 2.0: `decision`, `permissions` or `jwt`."
+          },
+          "response_permissions_limit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "UMA 2.0: maximum number of permissions returned in `permissions` or RPT responses."
+          },
+          "rpt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "UMA 2.0 existing Requesting Party Token to upgrade with newly granted permissions."
+          },
           "scope": {
             "type": [
               "string",
@@ -16199,6 +17794,20 @@
               "string",
               "null"
             ]
+          },
+          "submit_request": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "UMA 2.0: `true` submits a permission request on denied `ownerManagedAccess` resources."
+          },
+          "ticket": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "UMA 2.0 permission ticket."
           },
           "totp": {
             "type": [
@@ -16303,6 +17912,11 @@
             "description": "How much longer than the access-token lifetime a demoted key stays\npublished (0 to 86400 seconds; a safe floor always applies).",
             "default": 90
           },
+          "pqcOnly": {
+            "type": "boolean",
+            "description": "Require post-quantum JWS signature algorithms (`ML-DSA-65`, `ML-DSA-87`)\nacross token signing, client registration, inbound JWS verification\n(JAR, `private_key_jwt`, `jwt-bearer`, DPoP, token exchange), and\ndiscovery metadata. Default `false`. Cannot be combined with a FAPI 2.0\nprofile.",
+            "default": false
+          },
           "refreshAbsoluteLifetimeSeconds": {
             "type": "integer",
             "format": "int64",
@@ -16406,6 +18020,13 @@
           "clientId"
         ],
         "properties": {
+          "alias": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The alias it has: an alias does not change."
+          },
           "authorizationEndpoint": {
             "type": [
               "string",
@@ -16467,6 +18088,17 @@
               "type": "string"
             }
           },
+          "settings": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/IdentityProviderSettings",
+                "description": "Omit to keep the existing settings."
+              }
+            ]
+          },
           "tokenEndpoint": {
             "type": [
               "string",
@@ -16479,7 +18111,8 @@
               "null"
             ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "UpdateOrganizationRequest": {
         "type": "object",
@@ -16604,6 +18237,17 @@
               "null"
             ]
           },
+          "principalAttribute": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The attribute, unless `principalType` is `subject`."
+          },
+          "principalType": {
+            "$ref": "#/components/schemas/SamlPrincipalType",
+            "description": "What tells its users apart. An attribute must be one that never\nchanges, that no two users share and that they cannot edit."
+          },
           "ssoUrl": {
             "type": [
               "string",
@@ -16702,6 +18346,42 @@
           "version": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "WebAuthnMfaAssertion": {
+        "type": "object",
+        "required": [
+          "id",
+          "clientDataJson",
+          "authenticatorData",
+          "signature"
+        ],
+        "properties": {
+          "authenticatorData": {
+            "type": "string"
+          },
+          "challengeId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "clientDataJson": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
+          },
+          "userHandle": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

@@ -67,8 +67,8 @@ Another version in the path (`/scim/v1/...`) is answered `400 invalidVers`.
 
 ## What a User is
 
-A hekatekey **account** is global: one email, one password, possibly many
-organizations. A SCIM **User** is one organization's view of one of its
+A hekatekey **account** is global: at most one email, one password, possibly
+many organizations. A SCIM **User** is one organization's view of one of its
 **members**:
 
 - **Every member is a User.** Members nobody provisioned yet (the owner who
@@ -78,7 +78,12 @@ organizations. A SCIM **User** is one organization's view of one of its
 - `id` is the account's id: stable, and the same in every organization.
 - `userName` is unique within the organization, compared case-insensitively
   after Unicode preparation (width mapping, NFC): `Bob`, `bob` and `ｂｏｂ`
-  are one name. It does not have to be an email.
+  are one name. It does not have to be an email. It is the name the member
+  signs in with where the organization is known, the `preferred_username` of
+  tokens and the `username` of the Keycloak Admin API; a `userName` equal to
+  the email of any other account is refused (`409 uniqueness`), and so is an
+  email equal to another member's `userName`. Only a value that changes is
+  checked.
 - `active` is the membership: `false` suspends it, which blocks the member
   from signing in to or acting in this organization and ends their sessions,
   refresh tokens and access tokens there, at once. `true` lifts the
@@ -97,14 +102,17 @@ organizations. A SCIM **User** is one organization's view of one of its
 - Everything else (`name`, `displayName`, `emails`, `phoneNumbers`,
   `addresses`, `title`, the enterprise extension, ...) is stored as the
   organization's view and returned as written, canonicalized (lowercase
-  email domains, ISO 3166 country codes).
+  email domains, ISO 3166 country codes). An entry of `emails` that is not a
+  usable address is refused (`400 invalidValue`).
 
 ### Creating a User
 
 - If no account has the User's email, one is created — the organization
   **owns** it. The email is the primary email, else the first `work` email,
-  else the first email, else an email-shaped `userName`; a User with none of
-  these is refused (`400 invalidValue`).
+  else the first email, else an email-shaped `userName`. With none of these
+  the account has no email: it belongs to this organization only, cannot be
+  linked or invited to another, gets no email of any kind, and is deleted with
+  its membership.
 - If an account already has that email, it is **linked**: the membership is
   added (or an existing, not yet provisioned member is taken over). The
   organization's view is its own, but the account's email, display name and
@@ -115,7 +123,8 @@ organizations. A SCIM **User** is one organization's view of one of its
 
 While an owned account belongs to no other organization, SCIM changes to
 its primary email and display name also change the account, and SCIM may set
-its password. Once the person joins another organization, that stops:
+its password. Removing `emails` removes the account's email, unless the
+`userName` is one; a new `userName` alone never does. Once the person joins another organization, that stops:
 another organization now depends on the account, and SCIM on one of them
 must not take it over.
 
@@ -142,8 +151,10 @@ account that is a member elsewhere is never deleted.
 
 SCIM acts with an administrator's authority. It cannot grant the owner role,
 and it cannot demote, deactivate or delete an owner (403) — so it can never
-leave an organization without one. An owner's other attributes are managed
-like anyone's. Transfer ownership in the application first.
+leave an organization without one. Nor does it set an owner's password,
+`userName` or `emails` (403): only an owner who signed in directly, or
+a platform operator, does. An owner's other attributes are managed like
+anyone's. Transfer ownership in the application first.
 
 ## Groups and roles
 
@@ -187,7 +198,11 @@ These request shapes are accepted, where the RFCs allow:
 | `scim.bulk.maxPayloadBytes` | 1048576 | |
 | `scim.tokenMaxLifetimeDays` | 366 | |
 
-Other request bodies are limited to 1 MiB. A filter in a GET URL that tests
+Other request bodies are limited to 1 MiB. A PATCH names at most 256
+attributes, those its filters compare included (`413` above that; one
+operation adds or removes any number of values) and copies at most 8 MiB into
+the elements it changes (`413`), and an attribute of a User has
+at most 1000 values. A filter in a GET URL that tests
 `password` is refused with `403 sensitive`; send it with `POST /.search`.
 
 ## Audit and events
@@ -207,12 +222,12 @@ plugs in with `HekatekeyState::with_event_sink`:
 
 | SCIM change | Security events |
 |---|---|
-| `active: false` | RISC `account-disabled` and CAEP `session-revoked`, for this organization |
+| `active: false` (ends the member's sessions and refresh tokens, offline ones included, in this organization) | RISC `account-disabled` and CAEP `session-revoked`, for this organization |
 | `active: true` again | RISC `account-enabled` |
 | role changed | CAEP `token-claims-change` (`{"role": ...}`) |
 | password set | CAEP `credential-change` (`password`, `update`) and `session-revoked` (every session) |
 | the account's email changed | RISC `identifier-changed` (subject: the old email, `new-value`: the new one), for every organization of the account |
-| `DELETE` | RISC `account-purged` for this organization (and `session-revoked` when the account remains a member elsewhere) |
+| `DELETE` | CAEP `session-revoked` and RISC `account-purged`, for this organization |
 
 Group membership changes are audited only: no CAEP or RISC event describes
 them, and group memberships are not in tokens.
