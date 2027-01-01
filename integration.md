@@ -30,14 +30,14 @@ What is supported, in short:
 - `response_type=code` only (no implicit or hybrid flows), `response_mode`
   `query` or `form_post` — or, JWT-secured (JARM), `jwt` / `query.jwt` or
   `form_post.jwt`: the response is then one JWT in `response`, signed with
-  the client's `authorization_signed_response_alg` (`RS256` by default,
-  `PS256` or `ES256`), carrying `iss`, `aud` (your client id), `exp` and
+  the client's `authorization_signed_response_alg` (`ML-DSA-65` by default,
+  or `ML-DSA-87`, `PS256`, `ES256`, `RS256`), carrying `iss`, `aud` (your client id), `exp` and
   the usual `code`/`state` or `error` parameters. Verify it against the
   JWKS before reading anything in it. A client may restrict itself to some
   modes with the `response_modes` metadata.
-- PKCE with `S256` is required from public clients; see the client policy
-  `requirePkce` in [configuration.md](configuration.md) for confidential
-  clients. `plain` is never accepted.
+- PKCE with `S256` is required; the client policy `requirePkce` in
+  [configuration.md](configuration.md) can lift it for a confidential
+  client. `plain` is never accepted.
 - Redirect URIs are compared exactly; a loopback IP literal
   (`http://127.0.0.1/cb`, `http://[::1]/cb`) matches at any port (RFC 8252).
   An unregistered redirect URI is never redirected to: the browser sees an
@@ -60,7 +60,10 @@ What is supported, in short:
   Pushing can be required per client (`require_pushed_authorization_requests`
   metadata) or for the whole server (`oauth.requirePushedAuthorizationRequests`).
 - ID tokens are signed with the client's `id_token_signed_response_alg`
-  (`RS256` by default, `PS256` or `ES256`). Access tokens are RFC 9068 JWTs
+  (`ML-DSA-65` by default, or `ML-DSA-87`, `PS256`, `ES256`, `RS256`; the
+  deployment sets the default with `tokens.responseSigningAlgorithm`). A
+  library that cannot verify ML-DSA needs one of the classical ones
+  registered for its client. Access tokens are RFC 9068 JWTs
   (`typ: at+jwt`).
 - Codes live 60 seconds by default, are single-use, and bound to the
   client, redirect URI and PKCE verifier. Presenting a code twice revokes
@@ -78,17 +81,24 @@ What is supported, in short:
   `subject_token_type=urn:ietf:params:oauth:token-type:id_token`) when it
   is registered for the token-exchange grant.
 - Access tokens of the code grant carry `auth_time`, `acr` and `amr`, and
-  introspection reports `auth_time` and `acr` (RFC 9470 §6).
+  introspection reports `auth_time` and `acr` (RFC 9470 §6). In a Keycloak
+  realm, the client's mappers decide.
 
 The token endpoint is `POST /oauth/token` (rate limited per client
 address), UserInfo is `GET|POST /oauth/userinfo`.
 
-Browser-based clients may call the token, PAR, UserInfo, introspection and
-revocation endpoints cross-origin (CORS) from the origin of any of their
+Browser-based clients may call the token, PAR, device authorization, UserInfo,
+introspection and revocation endpoints cross-origin (CORS) from the origin of any of their
 `http(s)` redirect URIs, and from the `webOrigins` of their client policy;
 the metadata documents and the JWKS answer every origin. The answer is
-readable only by the calling client's origins (no cookies are involved);
+readable only by the calling client's origins (no cookies are involved), but
+any page can read why UserInfo refused an access token;
 the authorization endpoint never answers CORS — send the browser there.
+Keycloak's Account API (`/realms/{realm}/account`) and Admin API
+(`/admin/realms`) answer the same origins, by the client the access token was
+issued to. Send the token in `Authorization`: the Admin API allows no
+credentials (`credentials: 'include'`) from another origin.
+
 ## Signing out (OpenID Connect logout)
 
 Hekatekey implements RP-Initiated Logout 1.0, Front-Channel Logout 1.0 and
@@ -104,12 +114,13 @@ the metadata's `end_session_endpoint` (`/oauth/logout`) with:
 | `client_id` | Your client id — required to be sent back when you send no `id_token_hint`; must be the hint's audience when both are sent. |
 | `post_logout_redirect_uri` | One of your registered `post_logout_redirect_uris`, exactly. |
 | `state` | Returned unchanged on the redirect back. |
-| `logout_hint` | The account's email, as a hint. |
+| `logout_hint` | The account's email or, for a client of one organization, user name, as a hint. |
 | `ui_locales` | The page language. |
 
 The user is asked to confirm (an operator may let a valid `id_token_hint`
 for the browser's own session skip the question:
-`logout.skipConfirmationWithIdTokenHint`), the session ends, every RP of
+`logout.skipConfirmationWithIdTokenHint`; a Keycloak realm's endpoint always
+does), the session ends, every RP of
 the session is notified (below), and the browser goes back to your
 `post_logout_redirect_uri` with only `state` added. Hekatekey never redirects
 when it cannot verify the request — an `id_token_hint` that does not
@@ -136,7 +147,9 @@ asked anything.
   `sid` added to its query, then continues to the post-logout redirect.
 
 Refresh tokens of the session stop working when it ends; `offline_access`
-ones survive unless the operator set `logout.revokeOfflineTokens`.
+ones survive unless the operator set `logout.revokeOfflineTokens`. They do
+end when an administrator signs the user out of the organization, suspends or
+removes them, or signs everyone out.
 
 **Watching the session from the browser (Session Management 1.0).** Every
 successful authentication response to an `https` (or loopback) redirect URI
@@ -190,15 +203,17 @@ Ask for it in the ID token too with the `claims` parameter,
 token's `org_id` and `role`.
 
 The slug is set by an owner at `PUT /organizations/current/slug` with
-`{"slug": "acme"}` (2–63 characters of `a-z`, `0-9` and `-`; `null`
-removes it). Slugs are unique and compared case-insensitively.
+`{"slug": "acme"}` (1–255 characters of `A-Z`, `a-z`, `0-9`, `-`, `_` and
+`.`, starting with a letter, a digit or `_`; not a UUID, nor `master`;
+`null` removes it). Two slugs cannot differ in case only. `organization=`
+takes it in any case; in `/realms/{slug}` it is written as it was set.
 
-A request arriving on an organization's **custom domain** (the
-organization setting `customDomain`) behaves as if it named that
-organization, and the pages wear its theme. Hekatekey does not terminate
-TLS: point the name at the reverse proxy, give the proxy a certificate for
-it, and have the proxy pass the original `Host` header. The issuer, and so
-`iss` in tokens and responses, stays the configured one.
+A request arriving on an organization's **custom domain** (the organization
+setting `customDomain`) behaves as if it named that organization, and the
+pages wear its theme. A name is one organization's. Hekatekey does not
+terminate TLS: point the name at the reverse proxy, give the proxy a
+certificate for it, and have the proxy pass the original `Host` header. The
+issuer, and so `iss` in tokens and responses, stays the configured one.
 
 ## Resources (RFC 8707)
 
@@ -215,8 +230,8 @@ POST /organizations/current/resources
 `organizationId`). A token request may narrow the resources the
 authorization granted, never add to them (`invalid_target`). Without a
 `resource`, the audience is the `tokens.audience` setting (the issuer by
-default); an OpenID Connect grant always includes the issuer too, so the
-token works at UserInfo.
+default). A token for a resource is for that resource alone; UserInfo takes it
+too when it has the `openid` scope.
 
 ## Headless sign-in
 
@@ -230,7 +245,9 @@ policy: a third party must never see the user's password.
    hosted login page.
 2. The application reads the interaction with `GET /interaction/{id}`
    (the current step, what it needs, and a CSRF token) and posts each step
-   as JSON: `POST /interaction/{id}/login` `{email, password, csrf}`,
+   as JSON: `POST /interaction/{id}/login` `{email, password, csrf}` (`email`
+   carries the user name too, when the state's `signInWith` is `username` or
+   `username_or_email`),
    `/mfa` `{code, csrf}`, `/organization` `{organizationId, csrf}`,
    `/consent` `{decision: "approve" | "deny", csrf}`. Each answer is the
    new state; a refused step says why.
@@ -277,3 +294,136 @@ session: account, organization and administration management.
 - **Asking for something specific**: send `authorization_details`
   (RFC 9396) of a type registered in the settings; the user sees it on the
   consent or approval page, and the token carries it.
+
+## Passwordless & Secondary MFA OTP (`v0.8.0`)
+
+When hexagonal OTP channels are configured in `hekatekey.toml` (`[otp]` with
+`email_enabled`, `[otp.whatsapp]`, `[otp.telegram]`, or `[otp.webhook]`) or via
+`HEKATEKEY_OTP_*` on AWS Lambda, both hosted pages and first-party Headless
+OIDC Interaction flows support one-time codes across `email`, `whatsapp`,
+`telegram`, and webhook-backed `sms` channels alongside TOTP and WebAuthn
+Passkeys:
+
+1. **Request a one-time code** during an active headless interaction:
+
+   ```http
+   POST /interaction/{id}/otp/send
+   Content-Type: application/json
+
+   {
+     "channel": "whatsapp",
+     "identifier": "+5511999998888",
+     "csrf": "<interaction-csrf>"
+   }
+   ```
+
+   Supported channels: `email` (via `[smtp]`), `whatsapp` (Official Meta
+   WhatsApp Cloud API `Authentication` template), `telegram` (Official Telegram
+   Gateway API or Bot API), and `sms` (delivered via `[otp.webhook]`).
+   Responses never reveal whether an account exists and enforce per-address and
+   per-recipient rate limits.
+
+2. **Verify the code** to complete passwordless sign-in or satisfy a secondary
+   MFA step (alongside TOTP `/mfa` and Passkeys):
+
+   ```http
+   POST /interaction/{id}/otp/verify
+   Content-Type: application/json
+
+   {
+     "channel": "whatsapp",
+     "code": "482913",
+     "csrf": "<interaction-csrf>"
+   }
+   ```
+
+   Codes are single-use, HMAC-SHA256 hashed at rest, and expire after 5 minutes
+   (300 s). Once the interaction state becomes `complete`, navigate the
+   browser to `redirectTo` as in standard headless sign-in.
+
+## Self-service phone verification (`scope=openid phone`)
+
+Authenticated users can attach and verify an E.164 phone number through
+self-service endpoints (or the Hosted Account Console at
+`/realms/{realm}/account`):
+
+```http
+POST /auth/profile/phone/send-code
+Content-Type: application/json
+
+{
+  "phoneNumber": "+5511999998888",
+  "channel": "whatsapp"
+}
+```
+
+```http
+POST /auth/profile/phone/verify-code
+Content-Type: application/json
+
+{
+  "code": "482913"
+}
+```
+
+Once verified, OIDC clients requesting `scope=openid phone` receive standard
+`phone_number` and `phone_number_verified: true` claims in ID tokens and
+UserInfo responses.
+
+## Deploying on AWS Lambda Web Functions
+
+HekateKey ships a native ARM64 AWS Lambda Web Functions binary
+(`crates/hekatekey-lambda`, runtime `provided.al2023`, zero OpenSSL, max
+`GLIBC_2.34`) and an AWS SAM / CloudFormation template in
+[deploy/aws-lambda/](https://github.com/hekatekey/hekatekey/blob/v0.8.0/deploy/aws-lambda/README.md):
+
+```sh
+# 1. Cross-compile stripped ARM64 `bootstrap` binary (using Zig):
+./deploy/aws-lambda/build-arm64.sh
+
+# 2. Deploy Function URL (HTTPS-only, HSTS) + single-table DynamoDB via SAM:
+sam deploy --template-file deploy/aws-lambda/template.yaml --guided
+```
+
+Key serverless properties:
+- **Zero sidecar / zero API Gateway required:** `hekatekey-lambda` wraps
+  `hekatekey-server`'s Axum router directly over AWS Lambda Function URLs,
+  preserving multi-value `Set-Cookie` headers for OIDC/Keycloak browser flows
+  and extracting the AWS-verified client IP from `RequestContext` (Function
+  URL, API Gateway v1/v2, and ALB).
+- **Post-quantum root-key sealing:** set
+  `HEKATEKEY_ROOT_KEY_PROVIDER` to `hybrid-ml-kem-768` and provide
+  `HEKATEKEY_ML_KEM_SEED_HEX` (stored via AWS Secrets Manager / SSM
+  SecureString).
+- **Automatic HSTS & SSRF guard:** HTTPS responses emit
+  `Strict-Transport-Security: max-age=31536000; includeSubDomains`, and
+  outbound requests always block IMDS (`169.254.169.254`, `fd00:ec2::254`),
+  ECS metadata, and `AWS_LAMBDA_RUNTIME_API`.
+
+## Deploying on Google Cloud Run + Firestore Native
+
+HekateKey's native Google Cloud Firestore adapter (`crates/hekatekey-firestore`)
+runs 100% over pure `rustls` + `aws-lc-rs` with zero OpenSSL dependencies and
+zero database passwords when deployed on Cloud Run:
+
+```toml
+# hekatekey.toml mounted as a Cloud Run secret volume
+database_url = "firestore://my-gcp-project/(default)?firestoreAuth=metadata"
+```
+
+```sh
+# Initialize once (or from a Cloud Run Job with mounted passphrase/seed):
+hekatekey init --config /etc/hekatekey/hekatekey.toml --seed /etc/hekatekey/seed.toml
+
+# Run on Cloud Run (bind $PORT, unseal via mounted Secret Manager files):
+hekatekey serve \
+  --config /etc/hekatekey/hekatekey.toml \
+  --bind "0.0.0.0:${PORT:-8080}" \
+  --unseal-passphrase-file /run/secrets/unseal-passphrase \
+  --unseal-ml-kem-seed-file /run/secrets/ml-kem-seed \
+  --log-format json
+```
+
+Grant the Cloud Run runtime service account `roles/datastore.user` on the
+Firestore database; HekateKey fetches and caches OAuth 2.0 access tokens
+directly from the GCE/Cloud Run metadata server.
