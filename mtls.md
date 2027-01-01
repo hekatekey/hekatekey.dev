@@ -206,7 +206,7 @@ certificate.
 ## Resource servers
 
 `hekatekey-resource` verifies the binding with a `CertificateSource`; see
-[its README](https://github.com/hekatekey/hekatekey/blob/v0.8.0/crates/hekatekey-resource/README.md#mutual-tls-rfc-8705).
+[its README](../crates/hekatekey-resource/README.md#mutual-tls-rfc-8705).
 A resource server that reads no certificate refuses certificate-bound
 tokens. Introspection returns `cnf` with `x5t#S256` for bound tokens (and
 bound refresh tokens).
