@@ -11,6 +11,11 @@
     <priority>0.95</priority>
   </url>
   <url>
+    <loc>https://hekatekey.dev/keycloak-parity.html</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
     <loc>https://hekatekey.dev/token-check.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
@@ -24,25 +29,5 @@
     <loc>https://hekatekey.dev/openapi.json</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://hekatekey.dev/brand.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://hekatekey.dev/keycloak-parity.md</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://hekatekey.dev/migrating-from-keycloak.md</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://hekatekey.dev/mcp.md</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
   </url>
 </urlset>

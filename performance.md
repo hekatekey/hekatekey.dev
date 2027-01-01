@@ -1,7 +1,7 @@
 # Performance
 
 Every number in this document comes from real, reproducible runs of the
-harnesses in [`bench/`](https://github.com/hekatekey/hekatekey/blob/v0.8.0/bench/README.md); nothing is extrapolated. Where
+harnesses in [`bench/`](../bench/README.md); nothing is extrapolated. Where
 Keycloak is faster or where shared-host contention affected a run, the text
 says so directly.
 
@@ -11,7 +11,7 @@ says so directly.
 
 Measured on **2026-12-31** against release tag **`v0.7.0`** (`bf76f197`,
 `rustc 1.98.1`, `--release`, zero OpenSSL dependencies — unified `aws-lc-rs` +
-`rustls` stack) using [`bench/local_bench.py`](https://github.com/hekatekey/hekatekey/blob/v0.8.0/bench/local_bench.py) on:
+`rustls` stack) using [`bench/local_bench.py`](../bench/local_bench.py) on:
 
 - **Workstation**: Apple M4 Pro (12-core ARM64, 24 GiB RAM, macOS ARM64), native
   PostgreSQL 18.7 (`max_connections=200`, `shared_buffers=256MB`), Cloud
@@ -179,7 +179,7 @@ python3 bench/local_bench.py \
 ## Docker k6 Comparison: Hekatekey vs Keycloak (2026-12-24)
 
 Measured on 2026-12-24 with the Docker `k6` harness in
-[`bench/`](https://github.com/hekatekey/hekatekey/blob/v0.8.0/bench/README.md). Every number below comes from that harness's
+[`bench/`](../bench/README.md). Every number below comes from that harness's
 output files; nothing is extrapolated. Where Keycloak is faster, the table says
 so.
 

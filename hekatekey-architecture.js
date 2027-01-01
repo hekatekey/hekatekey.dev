@@ -218,7 +218,7 @@
     { id: 'tls',      x: 300, y: 36,  w: 206, h: 76, title: 'TLS 1.3 PQC Edge',   sub: 'X25519MLKEM768 · PQC-Only' },
     { id: 'server',   x: 300, y: 174, w: 206, h: 82, title: 'hekatekey-server',   sub: 'UMA 2.0 · OTP · /console' },
     { id: 'identity', x: 16,  y: 316, w: 206, h: 82, title: 'hekatekey-identity', sub: 'RFC 8693 · ML-DSA · ML-KEM' },
-    { id: 'postgres', x: 300, y: 316, w: 206, h: 82, title: '4 Storage Backends', sub: 'PG·Mongo·Dynamo·Firestore' },
+    { id: 'postgres', x: 300, y: 316, w: 206, h: 82, title: '4 Storage Backends', sub: 'PG · Mongo · Dynamo · Firestore' },
     { id: 'resource', x: 16,  y: 174, w: 206, h: 82, title: 'MCP Servers & APIs', sub: 'Rust SDK · Offline ML-DSA' }
   ];
 

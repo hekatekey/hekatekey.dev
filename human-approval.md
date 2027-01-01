@@ -247,7 +247,7 @@ long as the access-token lifetime. A token request may narrow the details
 
 ## 7. What the payment API checks
 
-With [`hekatekey-resource`](https://github.com/hekatekey/hekatekey/blob/v0.8.0/crates/hekatekey-resource/README.md) (or by
+With [`hekatekey-resource`](../crates/hekatekey-resource/README.md) (or by
 hand against the JWKS or introspection, which returns
 `authorization_details` too):
 
