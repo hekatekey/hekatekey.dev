@@ -21,12 +21,12 @@ html { overflow-x: clip; }
 @font-face { font-family: 'HekateKey Display'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/hekatekey-display-500.woff2') format('woff2'); }
 @font-face { font-family: 'HekateKey Display'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/hekatekey-display-600.woff2') format('woff2'); }
 @font-face { font-family: 'HekateKey Display'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/hekatekey-display-700.woff2') format('woff2'); }
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/inter-400.woff2') format('woff2'); }
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/inter-500.woff2') format('woff2'); }
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/inter-600.woff2') format('woff2'); }
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/inter-700.woff2') format('woff2'); }
-@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/jetbrains-mono-400.woff2') format('woff2'); }
-@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/jetbrains-mono-600.woff2') format('woff2'); }
+@font-face { font-family: 'HekateKey Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/hekatekey-sans-400.woff2') format('woff2'); }
+@font-face { font-family: 'HekateKey Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/hekatekey-sans-500.woff2') format('woff2'); }
+@font-face { font-family: 'HekateKey Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/hekatekey-sans-600.woff2') format('woff2'); }
+@font-face { font-family: 'HekateKey Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/hekatekey-sans-700.woff2') format('woff2'); }
+@font-face { font-family: 'HekateKey Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/hekatekey-mono-400.woff2') format('woff2'); }
+@font-face { font-family: 'HekateKey Mono'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/hekatekey-mono-600.woff2') format('woff2'); }
 :root, [data-ty-mode='light'] {
   --bg: #f7f4ee; --surface: #fbfaf6; --raised: #ffffff; --code: #f1ede4;
   --ink: #1c1a17; --ink2: #5d574f; --line: rgba(28,26,23,0.14); --line2: rgba(28,26,23,0.30);
@@ -48,11 +48,11 @@ html { overflow-x: clip; }
   --shadow: 0 18px 44px rgba(0,0,0,0.55);
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Inter', system-ui, sans-serif; line-height: 1.58; overflow-x: clip; -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'HekateKey Sans', system-ui, sans-serif; line-height: 1.58; overflow-x: clip; -webkit-font-smoothing: antialiased; }
 a { color: var(--brand); text-decoration: none; }
 a:hover { text-decoration: underline; }
 button { font-family: inherit; cursor: pointer; }
-code { font-family: 'JetBrains Mono', monospace; font-size: 0.9em; }
+code { font-family: 'HekateKey Mono', monospace; font-size: 0.9em; }
 .tok-kw { color: var(--syn-kw); font-weight: 600; }
 .tok-str { color: var(--syn-str); }
 .tok-num { color: var(--syn-num); font-weight: 500; }
@@ -61,7 +61,7 @@ code { font-family: 'JetBrains Mono', monospace; font-size: 0.9em; }
 
 .topbar { position: sticky; top: 0; z-index: 40; height: 64px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .topbar-inner { max-width: 1200px; margin: 0 auto; height: 100%; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-family: 'HekateKey Display', 'Inter', system-ui, sans-serif; font-weight: 700; font-size: 18px; flex: none; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-family: 'HekateKey Display', 'HekateKey Sans', system-ui, sans-serif; font-weight: 700; font-size: 18px; flex: none; }
 .brand:hover { text-decoration: none; }
 .nav { display: flex; align-items: center; gap: 14px; font-size: 14px; font-weight: 600; }
 .nav-links { display: flex; align-items: center; gap: 16px; }
@@ -80,7 +80,7 @@ code { font-family: 'JetBrains Mono', monospace; font-size: 0.9em; }
 .lang-trigger { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 11px; border-radius: 9999px; border: 1px solid var(--line2); background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 600; }
 .lang-trigger:hover, .lang-trigger[aria-expanded='true'] { background: var(--raised); border-color: var(--brand); }
 .lang-trigger svg { width: 15px; height: 15px; flex: none; color: var(--brand); }
-.lang-trigger__code { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; }
+.lang-trigger__code { font-family: 'HekateKey Mono', monospace; font-size: 12px; font-weight: 600; }
 .lang-popover { position: absolute; top: calc(100% + 10px); right: 0; z-index: 60; width: min(352px, calc(100vw - 28px)); padding: 10px; border-radius: 10px; border: 1px solid var(--line2); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 .lang-popover[hidden] { display: none; }
 .lang-popover__hd { padding: 2px 8px 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--brand); border-bottom: 1px solid var(--line); margin-bottom: 8px; }
@@ -88,12 +88,12 @@ code { font-family: 'JetBrains Mono', monospace; font-size: 0.9em; }
 .lang-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 36px; padding: 5px 10px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--ink); font-size: 13.5px; text-align: left; }
 .lang-item:hover { background: var(--brand-soft); border-color: var(--line); }
 .lang-item[aria-pressed='true'] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); font-weight: 600; }
-.lang-item code { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink2); }
+.lang-item code { font-family: 'HekateKey Mono', monospace; font-size: 11px; color: var(--ink2); }
 .lang-item[aria-pressed='true'] code { color: var(--on-brand); opacity: 0.85; }
 
 .wrap { max-width: 1200px; margin: 0 auto; padding: 36px 24px 72px; }
-.eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--brand); margin-bottom: 8px; }
-h1 { margin: 0 0 10px; font-family: 'HekateKey Display', 'Inter', system-ui, sans-serif; font-size: clamp(24px, 3vw, 34px); line-height: 1.2; letter-spacing: -0.01em; }
+.eyebrow { font-family: 'HekateKey Mono', monospace; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--brand); margin-bottom: 8px; }
+h1 { margin: 0 0 10px; font-family: 'HekateKey Display', 'HekateKey Sans', system-ui, sans-serif; font-size: clamp(24px, 3vw, 34px); line-height: 1.2; letter-spacing: -0.01em; }
 .lead { margin: 0 0 24px; color: var(--ink2); max-width: 72ch; }
 
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
@@ -102,31 +102,31 @@ h1 { margin: 0 0 10px; font-family: 'HekateKey Display', 'Inter', system-ui, san
 
 .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
 .panel { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
-.panel-hd { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--raised); font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; color: var(--ink2); }
+.panel-hd { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--raised); font-family: 'HekateKey Mono', monospace; font-size: 12px; font-weight: 600; color: var(--ink2); }
 .presets { display: flex; flex-wrap: wrap; gap: 6px; }
-.preset-btn { padding: 4px 9px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; }
+.preset-btn { padding: 4px 9px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-family: 'HekateKey Mono', monospace; font-size: 11px; font-weight: 600; }
 .preset-btn:hover { border-color: var(--brand); color: var(--brand); }
 .preset-btn.primary { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
 .preset-btn.danger { border-color: color-mix(in srgb, var(--err) 45%, transparent); color: var(--err); }
-textarea { width: 100%; min-height: 220px; border: 0; padding: 14px 16px; background: var(--code); color: var(--ink); font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.62; resize: vertical; outline: none; }
+textarea { width: 100%; min-height: 220px; border: 0; padding: 14px 16px; background: var(--code); color: var(--ink); font-family: 'HekateKey Mono', monospace; font-size: 12.5px; line-height: 1.62; resize: vertical; outline: none; }
 .key-box { border-top: 1px solid var(--line); display: flex; flex-direction: column; }
 .key-box[hidden] { display: none; }
 .key-box textarea { min-height: 150px; }
 
 .out { padding: 16px; display: grid; gap: 12px; font-size: 13.5px; min-width: 0; }
-.status { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 7px; font-family: 'JetBrains Mono', monospace; font-size: 12.2px; font-weight: 700; word-break: break-word; }
+.status { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 7px; font-family: 'HekateKey Mono', monospace; font-size: 12.2px; font-weight: 700; word-break: break-word; }
 .status.ok { background: var(--ok-soft); color: var(--ok); }
 .status.err { background: var(--err-soft); color: var(--err); }
 .status.warn { background: var(--warn-soft); color: var(--warn); }
 .kv { border: 1px solid var(--line); border-radius: 7px; background: var(--raised); padding: 12px 14px; min-width: 0; }
 .kv-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-.kv-lbl { font-family: 'JetBrains Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink2); }
-pre.json { margin: 0; padding: 12px; border-radius: 6px; background: var(--code); border: 1px solid var(--line); font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.58; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+.kv-lbl { font-family: 'HekateKey Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink2); }
+pre.json { margin: 0; padding: 12px; border-radius: 6px; background: var(--code); border: 1px solid var(--line); font-family: 'HekateKey Mono', monospace; font-size: 12px; line-height: 1.58; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
 
 .ws-toast {
   position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(16px);
   z-index: 90; padding: 8px 16px; border-radius: 999px;
-  background: var(--ink); color: var(--bg); font-family: 'JetBrains Mono', monospace;
+  background: var(--ink); color: var(--bg); font-family: 'HekateKey Mono', monospace;
   font-size: 12.5px; font-weight: 600; opacity: 0; pointer-events: none;
   transition: opacity 0.18s ease, transform 0.18s ease; box-shadow: var(--shadow);
 }
