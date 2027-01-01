@@ -15,12 +15,12 @@
 @font-face { font-family: 'HekateKey Display'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/hekatekey-display-500.woff2') format('woff2'); }
 @font-face { font-family: 'HekateKey Display'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/hekatekey-display-600.woff2') format('woff2'); }
 @font-face { font-family: 'HekateKey Display'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/hekatekey-display-700.woff2') format('woff2'); }
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/inter-400.woff2') format('woff2'); }
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/inter-500.woff2') format('woff2'); }
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/inter-600.woff2') format('woff2'); }
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/inter-700.woff2') format('woff2'); }
-@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/jetbrains-mono-400.woff2') format('woff2'); }
-@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/jetbrains-mono-600.woff2') format('woff2'); }
+@font-face { font-family: 'HekateKey Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/hekatekey-sans-400.woff2') format('woff2'); }
+@font-face { font-family: 'HekateKey Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/hekatekey-sans-500.woff2') format('woff2'); }
+@font-face { font-family: 'HekateKey Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/hekatekey-sans-600.woff2') format('woff2'); }
+@font-face { font-family: 'HekateKey Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/hekatekey-sans-700.woff2') format('woff2'); }
+@font-face { font-family: 'HekateKey Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/hekatekey-mono-400.woff2') format('woff2'); }
+@font-face { font-family: 'HekateKey Mono'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/hekatekey-mono-600.woff2') format('woff2'); }
 
 :root {
   --ty-bg: #f7f4ee; --ty-surface: #ffffff; --ty-surface-2: #f1ece2;
@@ -28,10 +28,11 @@
   --ty-line: rgba(28, 26, 23, 0.12); --ty-line-strong: rgba(28, 26, 23, 0.22);
   --ty-brand: #1f3f8f; --ty-on-brand: #ffffff; --ty-gold: #8c5e08;
   --ty-ok: #155e38; --ty-err: #9c2b21;
-  --ty-font-display: 'HekateKey Display', 'Inter', system-ui, sans-serif;
-  --ty-font-sans: 'Inter', system-ui, sans-serif;
-  --ty-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --ty-font-display: 'HekateKey Display', 'HekateKey Sans', system-ui, sans-serif;
+  --ty-font-sans: 'HekateKey Sans', system-ui, sans-serif;
+  --ty-font-mono: 'HekateKey Mono', ui-monospace, monospace;
 }
+code { font-family: var(--ty-font-mono); font-size: .92em; }
 html[data-theme='dark'] {
   --ty-bg: #0d0d0f; --ty-surface: #15161a; --ty-surface-2: #1c1d22;
   --ty-ink: #f7f4ee; --ty-ink-2: #b9b3a8; --ty-ink-3: #8a857c;
@@ -76,7 +77,7 @@ h2 { margin: 0 0 10px; font-family: var(--ty-font-display); font-size: clamp(23p
 .swatch { border: 1px solid var(--ty-line); border-radius: 10px; overflow: hidden; background: var(--ty-surface); cursor: pointer; text-align: left; padding: 0; color: inherit; }
 .swatch-chip { height: 78px; width: 100%; display: block; border-bottom: 1px solid var(--ty-line); }
 .swatch-meta { padding: 10px 12px; display: grid; gap: 2px; }
-.swatch-name { font-size: 12.5px; font-weight: 700; }
+.swatch-name { font-family: var(--ty-font-sans); font-size: 12.5px; font-weight: 700; }
 .swatch-hex { font-family: var(--ty-font-mono); font-size: 11.5px; color: var(--ty-ink-3); }
 
 .type-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -224,7 +225,7 @@ footer { padding: 32px 0; font-size: 13px; color: var(--ty-ink-3); }
   <section>
     <div class="container">
       <h2>Typography</h2>
-      <p class="sub">Three self-hosted typefaces, all under the SIL Open Font License 1.1. HekateKey Display is our own typeface, derived from Archivo: its stems open at both ends like the emblem’s pillars, and the zero holds the keystone.</p>
+      <p class="sub">One family in three self-hosted typefaces, all under the SIL Open Font License 1.1. HekateKey Display and HekateKey Sans derive from Archivo, HekateKey Mono from Chivo Mono. Display opens its stems like the emblem’s pillars. Sans and Mono are drawn so that I, l, 1, O and 0 are hard to confuse.</p>
       <div class="type-grid">
         <div class="type-card">
           <div class="type-sample" style="font-family:var(--ty-font-display);">Aa Bb 03</div>
@@ -233,13 +234,13 @@ footer { padding: 32px 0; font-size: 13px; color: var(--ty-ink-3); }
         </div>
         <div class="type-card">
           <div class="type-sample" style="font-family:var(--ty-font-sans);font-weight:600;">Aa Bb 03</div>
-          <strong>Inter</strong>
-          <span class="type-meta">UI, Tables &amp; Docs · 400–700 · OFL 1.1</span>
+          <strong>HekateKey Sans</strong>
+          <span class="type-meta">UI, Tables &amp; Docs · 400–700 · <a href="fonts/OFL-HekateKeySans.txt">OFL 1.1</a></span>
         </div>
         <div class="type-card">
           <div class="type-sample" style="font-family:var(--ty-font-mono);font-size:28px;">ML-DSA-65</div>
-          <strong>JetBrains Mono</strong>
-          <span class="type-meta">JWTs, CLI &amp; RFC Claims · 400–600 · OFL 1.1</span>
+          <strong>HekateKey Mono</strong>
+          <span class="type-meta">JWTs, CLI &amp; RFC Claims · 400–600 · <a href="fonts/OFL-HekateKeyMono.txt">OFL 1.1</a></span>
         </div>
       </div>
     </div>
